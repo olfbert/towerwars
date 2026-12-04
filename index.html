@@ -86,14 +86,18 @@ body.ingame #panel{display:block}
 #tabs .sp{flex:1}
 #tabs .ibtn{width:44px;height:36px;font-size:14px}
 .body{height:136px;max-width:760px;margin:0 auto}
-.cards{display:grid;gap:6px}
-#pBuild .cards{grid-template-columns:repeat(5,minmax(0,1fr))}
-#pSend .cards,#pUpg .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cards{display:grid;gap:5px}
+#pBuild .cards{grid-template-columns:repeat(6,minmax(0,1fr))}
+#pSend .cards,#pUpg .cards{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card.air{border-top:2px solid #6fb7e6}
 .card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:65px;padding:3px 2px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(#3a342d,#2e2924);cursor:pointer;line-height:1.1}
 #pBuild .card{height:78px}
 .card>*{flex:none}
 .card canvas{width:34px;height:34px}
-#pSend .card canvas,#pUpg .card canvas{width:28px;height:28px}
+#pSend .card canvas,#pUpg .card canvas{width:26px;height:26px}
+#pSend .nm,#pUpg .nm{font-size:11px;letter-spacing:-.01em}
+.card .cn{position:absolute;top:3px;left:4px;font-size:10px;color:var(--mute)}
+#pInfo h3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .stars{margin-left:4px;color:#7d7466;letter-spacing:1px;font-size:11px}
 .card .stars b{color:var(--gold);font-weight:inherit}
 .card .cs.max{color:var(--mute)}
@@ -111,10 +115,11 @@ body.ingame #panel{display:block}
 #pInfo{display:grid;grid-template-columns:40px minmax(0,1fr) 128px;gap:4px 10px;align-items:start;height:100%;padding:2px}
 #pInfo canvas{width:40px;height:40px}
 #pInfo h3{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 3px;font:700 16px/1.2 var(--ui)}
-#pInfo .st{font-size:13px;color:var(--mute);font-weight:500;line-height:1.42}
+#pInfo .st{font-size:12.5px;color:var(--mute);font-weight:500;line-height:1.4;max-height:104px;overflow-y:auto}
 #pInfo .st b{color:var(--ink);font-weight:600}
 #pInfo .acts{display:flex;flex-direction:column;gap:6px}
 #pInfo .acts .btn{height:44px;padding:0 8px;font-size:14px}
+#pInfo .acts.three .btn{height:40px;font-size:13px;padding:0 6px}
 #pInfo .x{width:32px;height:32px;border-radius:8px;font-size:13px}
 .btn{height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:linear-gradient(#433b33,#342e28);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
 .btn:active{transform:translateY(1px)}
@@ -133,7 +138,7 @@ body.ingame #panel{display:block}
     <button class="ibtn" id="bSpeed" aria-label="Spieltempo">1×</button>
   </div>
   <div class="body">
-    <div id="pBuild"><div class="cards"></div><p class="hint">Turm wählen, dann aufs Feld tippen. Ziehen baut eine ganze Reihe. Der Weg darf nie ganz zu sein.</p></div>
+    <div id="pBuild"><div class="cards"></div><p class="hint">Wählen und tippen baut, Ziehen baut eine Reihe. Turm antippen: ausbauen bis Stufe 15. Blauer Rand = Luftabwehr.</p></div>
     <div id="pSend" hidden><div class="cards"></div></div>
     <div id="pUpg" hidden><div class="cards"></div></div>
     <div id="pInfo" hidden></div>
@@ -261,6 +266,8 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <li><b>Income:</b> Jede gesendete Einheit erhöht dein Income dauerhaft. Es wird alle 12 Sekunden ausgezahlt. Kills bringen zusätzlich Kopfgeld.</li>
       <li><b>Leben:</b> Kommt eine Einheit unten an, verliert der Verteidiger Leben. Je nach Regel bekommt der Absender eins dazu.</li>
       <li><b>Konter:</b> Schadensart gegen Rüstungsart entscheidet. Die Tabelle zeigt den Faktor.</li>
+      <li><b>Türme ausbauen:</b> Jeder Turm geht bis Stufe 15. Auf Stufe 10 wählst du einen von zwei Pfaden mit Sonderfähigkeit, zum Beispiel Mehrfachschuss, Kettenblitz, Brand oder Frostwelle. Die Zahl am Turm zeigt die Stufe.</li>
+      <li><b>Luft:</b> Krähen, Greif und Drache fliegen geradeaus über das Labyrinth zur Burg. Nur Pfeilturm, Magieturm und Balliste treffen sie, der Frostturm mit dem Pfad Eiszeit auch. Die Balliste macht gegen Flieger 50 % mehr Schaden.</li>
       <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker. Stufe 2 hat 50 % mehr Leben, Stufe 3 120 % mehr, beide laufen etwas schneller. Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
       <li><b>Fehlkauf:</b> Ein Turm, der jünger als 5 Sekunden und nicht ausgebaut ist, wird voll erstattet. Sonst gibt es 75 %.</li>
     </ol>
@@ -280,7 +287,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
 /* =====================================================================
    KONFIGURATION – alle Spielwerte an einer Stelle
    ===================================================================== */
-const VERSION='ltw-0.2';
+const VERSION='ltw-0.3';
 const COLS=11, ROWS=21, N=COLS*ROWS, GOAL=ROWS-1, MIDC=5;
 const idx=(c,r)=>r*COLS+c;
 const SPAWN=idx(MIDC,0);
@@ -291,22 +298,52 @@ const REC={};
 const ARMOR={L:'Leicht',M:'Mittel',H:'Schwer',F:'Befestigt'};
 const DMG={P:{n:'Stich',c:'#f2c14e'},N:{n:'Normal',c:'#a6e2ff'},M:{n:'Magie',c:'#c79bff'},S:{n:'Belagerung',c:'#ff8f45'}};
 const MULT={P:{L:1.5,M:1,H:.6,F:.5},N:{L:1,M:1.5,H:.8,F:.6},M:{L:.8,M:.8,H:1.75,F:.5},S:{L:1,M:.6,H:.9,F:1.75}};
+// Türme: Grundwerte gelten für Stufe 1. Bis Stufe 10 wächst jeder Turm nach GROW,
+// auf Stufe 10 wählt man einen von zwei Pfaden (Stufe 11–15, Effekt je Pfadstufe k = 1…5).
+const MAXLV=15,PATHLV=10;
+const GROW={dmg:1.32,rng:.04,rate:.98,slow:.015,spl:.03,cost:1.3};
 const TOWERS={
-  wall:{n:'Mauer',d:null,role:'Billiger Block fürs Labyrinth',lv:[{cost:2}]},
-  arrow:{n:'Pfeilturm',d:'P',ps:11,role:'Schnelle Schüsse',lv:[{cost:10,dmg:12,rng:2.6,rate:.5},{cost:16,dmg:27,rng:2.8,rate:.48},{cost:34,dmg:58,rng:3,rate:.45}]},
-  frost:{n:'Frostturm',d:'N',ps:8,role:'Verlangsamt',lv:[{cost:18,dmg:14,rng:2.4,rate:.8,slow:.35,st:1.4},{cost:26,dmg:30,rng:2.6,rate:.75,slow:.45,st:1.6},{cost:50,dmg:62,rng:2.8,rate:.7,slow:.55,st:1.8}]},
-  magic:{n:'Magieturm',d:'M',ps:7,role:'Starker Einzelschuss',lv:[{cost:25,dmg:55,rng:2.8,rate:1.4},{cost:40,dmg:130,rng:3,rate:1.35},{cost:80,dmg:290,rng:3.2,rate:1.3}]},
-  cannon:{n:'Kanone',d:'S',ps:6,role:'Flächenschaden',lv:[{cost:30,dmg:36,rng:3,rate:1.7,spl:1.1},{cost:45,dmg:84,rng:3.2,rate:1.6,spl:1.25},{cost:90,dmg:190,rng:3.4,rate:1.5,spl:1.4}]}
+  wall:{n:'Mauer',sn:'Mauer',d:null,cost:2,role:'Billiger Block fürs Labyrinth'},
+  arrow:{n:'Pfeilturm',sn:'Pfeil',d:'P',cost:10,dmg:12,rng:2.6,rate:.5,ps:11,air:true,ground:true,role:'Schnell, trifft Boden und Luft',
+    paths:[{n:'Scharfschütze',info:'viel mehr Schaden und Reichweite',fx:(s,k)=>{s.dmg*=1+.45*k;s.rng+=.25*k;}},
+           {n:'Salve',info:'trifft mehrere Ziele zugleich',fx:(s,k)=>{s.multi=1+Math.ceil(k/1.5);s.dmg*=1+.1*k;}}]},
+  frost:{n:'Frostturm',sn:'Frost',d:'N',cost:18,dmg:14,rng:2.4,rate:.8,slow:.35,st:1.4,ps:8,air:false,ground:true,role:'Verlangsamt Bodentruppen',
+    paths:[{n:'Eiszeit',info:'Frostwelle trifft alles im Umkreis, auch Flieger',fx:(s,k)=>{s.aura=true;s.air=true;s.slow=Math.min(.75,s.slow+.04*k);s.dmg*=.8+.25*k;}},
+           {n:'Splitter',info:'Eissplitter mit Flächenschaden',fx:(s,k)=>{s.spl=.7+.12*k;s.dmg*=1+.4*k;}}]},
+  magic:{n:'Magieturm',sn:'Magie',d:'M',cost:25,dmg:55,rng:2.8,rate:1.4,ps:7,air:true,ground:true,role:'Starker Einzelschuss, Boden und Luft',
+    paths:[{n:'Arkan',info:'gewaltiger Einzelschaden',fx:(s,k)=>{s.dmg*=1+.6*k;}},
+           {n:'Kettenblitz',info:'Blitz springt auf weitere Gegner',fx:(s,k)=>{s.chain=1+k;s.dmg*=1+.12*k;}}]},
+  cannon:{n:'Kanone',sn:'Kanone',d:'S',cost:30,dmg:36,rng:3,rate:1.7,spl:1.1,ps:6,air:false,ground:true,role:'Flächenschaden am Boden',
+    paths:[{n:'Mörser',info:'riesige Reichweite und Explosion',fx:(s,k)=>{s.spl+=.22*k;s.rng+=.45*k;s.dmg*=1+.3*k;}},
+           {n:'Brandbombe',info:'setzt Gegner 3 s in Brand',fx:(s,k)=>{s.burn=.3+.08*k;s.dmg*=1+.2*k;}}]},
+  ballista:{n:'Balliste',sn:'Balliste',d:'P',cost:22,dmg:40,rng:3.4,rate:.9,ps:14,air:true,ground:false,airBonus:1.5,role:'Luftabwehr, 50 % mehr Schaden gegen Flieger',
+    paths:[{n:'Flak',info:'Splitterbolzen treffen mehrere Flieger',fx:(s,k)=>{s.spl=.8+.15*k;s.dmg*=1+.2*k;}},
+           {n:'Harpune',info:'trifft auch Bodentruppen, mehr Schaden',fx:(s,k)=>{s.ground=true;s.dmg*=1+.3*k;s.rng+=.15*k;}}]}
 };
 const TK=Object.keys(TOWERS);
+function tStats(key,lv,path){
+  const T=TOWERS[key];if(!T.d)return null;
+  const b=Math.min(lv,PATHLV)-1;
+  const s={dmg:T.dmg*GROW.dmg**b,rng:T.rng+GROW.rng*b,rate:T.rate*GROW.rate**b,slow:T.slow?Math.min(.7,T.slow+GROW.slow*b):0,st:T.st||0,
+    spl:T.spl?T.spl+GROW.spl*b:0,air:T.air,ground:T.ground,ab:T.airBonus||1,multi:1,chain:0,burn:0,aura:false};
+  if(path>=0&&lv>PATHLV)T.paths[path].fx(s,lv-PATHLV);
+  s.dmg=Math.round(s.dmg);
+  return s;
+}
+const S=t=>{const k=t.key+'|'+t.lv+'|'+t.path;if(t.sk!==k){t.sk=k;t.S=tStats(t.key,t.lv,t.path);}return t.S;};
+function upCost(t){const T=TOWERS[t.key];return(!T.d||t.lv>=MAXLV)?0:Math.round(T.cost*.8*GROW.cost**(t.lv-1));}
+// Einheiten: air = fliegt geradeaus übers Labyrinth, nur Türme mit Luftangriff treffen
 const CREEPS={
   imp:{n:'Wichtel',a:'L',hp:70,sp:1.7,cost:5,inc:1,b:1,sz:.25,col:'#9fe06a'},
   soldier:{n:'Söldner',a:'M',hp:170,sp:1.25,cost:10,inc:2,b:2,sz:.3,col:'#e0b48a'},
   runner:{n:'Flitzer',a:'M',hp:115,sp:2.5,cost:14,inc:2,b:2,sz:.25,col:'#ffd94a'},
+  crow:{n:'Krähen',a:'L',hp:45,sp:1.6,cost:15,inc:3,b:1,sz:.2,col:'#5b5670',cnt:3,air:true},
   swarm:{n:'Schwarm',a:'L',hp:55,sp:1.9,cost:22,inc:4,b:1,sz:.19,col:'#78e3cb',cnt:6},
   golem:{n:'Golem',a:'H',hp:480,sp:.85,cost:25,inc:5,b:4,sz:.36,col:'#a3927c'},
-  shaman:{n:'Schamane',a:'M',hp:240,sp:1.05,cost:28,inc:5,b:3,sz:.29,col:'#5fd38a',heal:.05},
+  shaman:{n:'Heiler',a:'M',hp:240,sp:1.05,cost:28,inc:5,b:3,sz:.29,col:'#5fd38a',heal:.05},
+  griffin:{n:'Greif',a:'M',hp:380,sp:1.1,cost:32,inc:6,b:5,sz:.32,col:'#d9a441',air:true},
   knight:{n:'Ritter',a:'F',hp:640,sp:.8,cost:35,inc:6,b:5,sz:.35,col:'#d3d9e4'},
+  dragon:{n:'Drache',a:'H',hp:2000,sp:.65,cost:85,inc:14,b:14,sz:.42,col:'#c8463b',air:true,lives:2},
   colossus:{n:'Koloss',a:'H',hp:2600,sp:.6,cost:90,inc:15,b:15,sz:.46,col:'#ff7b5c',lives:3}
 };
 const CK=Object.keys(CREEPS);
@@ -315,10 +352,12 @@ const CK=Object.keys(CREEPS);
 const UPG=[{hp:1,sp:1,b:1,k:0},{hp:1.5,sp:1.06,b:1.5,k:4},{hp:2.2,sp:1.12,b:2,k:10}];
 const upgCost=(lane,key)=>{const l=lane.ulv[key];return l>=UPG.length-1?0:CREEPS[key].cost*UPG[l+1].k;};
 function waveDef(n){
-  const cyc=['imp','soldier','runner','golem','knight','shaman'];
+  const cyc=['imp','soldier','runner','crow','golem','knight','shaman','griffin'];
   let k=cyc[(n-1)%cyc.length], cnt=3+Math.floor(n*.5);
   if(n%6===0){k='swarm';cnt=1+Math.floor(n/6);}
   if(n%10===0){k='colossus';cnt=Math.floor(n/10);}
+  if(n%15===0){k='dragon';cnt=Math.floor(n/15);}
+  if(k==='crow')cnt=Math.max(2,Math.floor(cnt/2));
   const m=n-1;
   return {k,cnt,hm:CFG.neutralHp*(1+.15*m+.008*m*m)};
 }
@@ -381,44 +420,45 @@ class Lane{
     this.f=new Float64Array(N);this.tmp=new Float64Array(N);computeField(this.bl,this.f);
     this.tVer=0;this.path=[];this.updatePath();
     this.gold=CFG.startGold;this.inc=CFG.startInc;this.lives=g.opts.lives;
-    this.st={kills:0,leaks:0,sent:0,sentGold:0,towerGold:0,maxInc:this.inc};
-    this.lastLeak=-99;this.armor={L:0,M:0,H:0,F:0};
-    this.ulv={};this.sentBy={};for(const k of CK){this.ulv[k]=0;this.sentBy[k]=0;}this.st.unitGold=0;
+    this.st={kills:0,leaks:0,sent:0,sentGold:0,towerGold:0,unitGold:0,maxInc:this.inc};
+    this.lastLeak=-99;this.lastAirLeak=-99;this.armor={L:0,M:0,H:0,F:0};this.airMem=0;
+    this.ulv={};this.sentBy={};for(const k of CK){this.ulv[k]=0;this.sentBy[k]=0;}
   }
   updatePath(){this.path=tracePath(this.f,this.bl,SPAWN);}
   canBuild(c,r){
     if(c<0||c>=COLS||r<1||r>=GOAL)return 'Hier kann nicht gebaut werden';
     const i=idx(c,r);
     if(this.bl[i])return 'Feld ist belegt';
-    for(const k of this.creeps){if(!k.dead&&Math.abs(k.x-c-.5)<.5+k.sz*.8&&Math.abs(k.y-r-.5)<.5+k.sz*.8)return 'Einheit steht im Weg';}
+    for(const k of this.creeps){if(!k.dead&&!k.air&&Math.abs(k.x-c-.5)<.5+k.sz*.8&&Math.abs(k.y-r-.5)<.5+k.sz*.8)return 'Einheit steht im Weg';}
     this.bl[i]=1;computeField(this.bl,this.tmp);
     let ok=this.tmp[SPAWN]<Infinity;
-    if(ok)for(const k of this.creeps){if(!k.dead&&!(this.tmp[cellOf(k.x,k.y)]<Infinity)){ok=false;break;}}
+    if(ok)for(const k of this.creeps){if(!k.dead&&!k.air&&!(this.tmp[cellOf(k.x,k.y)]<Infinity)){ok=false;break;}}
     this.bl[i]=0;
     return ok?null:'Weg wäre blockiert';
   }
   build(c,r,key){
-    const cost=TOWERS[key].lv[0].cost;
+    const cost=TOWERS[key].cost;
     if(this.gold<cost)return 'Zu wenig Gold';
     const err=this.canBuild(c,r);if(err)return err;
     const i=idx(c,r);this.bl[i]=1;
-    const t={id:UID++,key,c,r,x:c+.5,y:r+.5,lv:0,cd:0,ang:-Math.PI/2,spent:cost,born:this.time,kills:0,flash:0};
+    const t={id:UID++,key,c,r,x:c+.5,y:r+.5,lv:1,path:-1,cd:0,ang:-Math.PI/2,spent:cost,born:this.time,kills:0,flash:0};
     this.towers.push(t);this.tAt[i]=t;this.gold-=cost;this.st.towerGold+=cost;
     const f=this.f;this.f=this.tmp;this.tmp=f;
     this.onField();this.tVer++;
     this.fx.push({k:'build',x:t.x,y:t.y,t:0,life:.35});
     return null;
   }
-  upgrade(t){
-    const T=TOWERS[t.key];
-    if(t.lv>=T.lv.length-1)return 'Höchste Stufe erreicht';
-    const cost=T.lv[t.lv+1].cost;
+  upgrade(t,path){
+    if(!TOWERS[t.key].d)return 'Mauern lassen sich nicht ausbauen';
+    if(t.lv>=MAXLV)return 'Höchste Stufe erreicht';
+    if(t.lv===PATHLV&&path!==0&&path!==1)return 'Erst einen Pfad wählen';
+    const cost=upCost(t);
     if(this.gold<cost)return 'Zu wenig Gold';
-    this.gold-=cost;t.lv++;t.spent+=cost;t.born=-99;this.st.towerGold+=cost;this.tVer++;
+    this.gold-=cost;if(t.lv===PATHLV)t.path=path;t.lv++;t.spent+=cost;t.born=-99;this.st.towerGold+=cost;this.tVer++;
     this.fx.push({k:'up',x:t.x,y:t.y,t:0,life:.6});
     return null;
   }
-  sellValue(t){return(this.time-t.born<CFG.undo&&t.lv===0)?t.spent:Math.floor(t.spent*CFG.refund);}
+  sellValue(t){return(this.time-t.born<CFG.undo&&t.lv===1)?t.spent:Math.floor(t.spent*CFG.refund);}
   sell(t){
     const v=this.sellValue(t);this.gold+=v;this.st.towerGold-=t.spent;
     this.towers.splice(this.towers.indexOf(t),1);
@@ -428,10 +468,10 @@ class Lane{
     return v;
   }
   replace(t,key){
-    const cost=TOWERS[key].lv[0].cost,back=this.sellValue(t);
+    const cost=TOWERS[key].cost,back=this.sellValue(t);
     if(this.gold+back<cost)return 'Zu wenig Gold';
     this.gold+=back-cost;this.st.towerGold+=cost-t.spent;
-    Object.assign(t,{key,lv:0,spent:cost,cd:0,kills:0,born:this.time});this.tVer++;
+    Object.assign(t,{key,lv:1,path:-1,spent:cost,cd:0,kills:0,born:this.time});this.tVer++;
     this.fx.push({k:'up',x:t.x,y:t.y,t:0,life:.6});
     return null;
   }
@@ -443,7 +483,7 @@ class Lane{
   }
   onField(){
     this.updatePath();
-    for(const k of this.creeps){if(!this.stepOk(k.cell,k.tc)){const ci=cellOf(k.x,k.y);k.cell=ci;k.tc=ci;}}
+    for(const k of this.creeps){if(!k.air&&!this.stepOk(k.cell,k.tc)){const ci=cellOf(k.x,k.y);k.cell=ci;k.tc=ci;}}
   }
   enqueue(key,o={}){
     const C=CREEPS[key],n=C.cnt||1;
@@ -451,14 +491,19 @@ class Lane{
   }
   spawn(q){
     const C=CREEPS[q.key],U=UPG[q.lv],col=GATE[(Math.random()*GATE.length)|0],i=idx(col,0),hp=Math.round(C.hp*q.hm*U.hp);
-    this.creeps.push({id:UID++,key:q.key,lv:q.lv,a:C.a,x:col+.5,y:.5,cell:i,tc:i,hp,mhp:hp,sp:C.sp*U.sp,sz:C.sz,slow:0,slowT:0,sender:q.sender,
-      ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,ang:Math.PI/2,hit:0,ht:0,pend:0,born:this.time,dead:false});
-    this.armor[C.a]+=hp/100;
+    this.creeps.push({id:UID++,key:q.key,lv:q.lv,a:C.a,air:!!C.air,gx:MIDC+.5+(Math.random()-.5)*1.2,x:col+.5,y:.5,cell:i,tc:i,hp,mhp:hp,sp:C.sp*U.sp,sz:C.sz,slow:0,slowT:0,sender:q.sender,
+      ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,ang:Math.PI/2,hit:0,ht:0,pend:0,burn:0,burnT:0,born:this.time,dead:false});
+    if(C.air)this.airMem+=hp/100;else this.armor[C.a]+=hp/100;
   }
-  prog(k){return this.f[k.tc]+Math.hypot(k.x-cx(k.tc),k.y-cy(k.tc));}
+  prog(k){return k.air?Math.hypot(k.gx-k.x,GOAL+.5-k.y):this.f[k.tc]+Math.hypot(k.x-cx(k.tc),k.y-cy(k.tc));}
   move(k,dt){
     if(k.slowT>0){k.slowT-=dt;if(k.slowT<=0)k.slow=0;}
     let step=k.sp*(1-k.slow)*dt,guard=0;
+    if(k.air){ // Flieger: geradeaus zum Burgtor
+      const dx=k.gx-k.x,dy=GOAL+.5-k.y,d=Math.hypot(dx,dy);
+      if(d<=step)return true;
+      k.x+=dx/d*step;k.y+=dy/d*step;k.ang=Math.atan2(dy,dx);return false;
+    }
     while(step>0&&guard++<8){
       const tx=cx(k.tc),ty=cy(k.tc),dx=tx-k.x,dy=ty-k.y,d=Math.hypot(dx,dy);
       if(d<=step){
@@ -472,35 +517,53 @@ class Lane{
   }
   leak(k){
     const n=CREEPS[k.key].lives||1;
-    this.lives-=n;this.st.leaks+=n;this.lastLeak=this.time;
+    this.lives-=n;this.st.leaks+=n;this.lastLeak=this.time;if(k.air)this.lastAirLeak=this.time;
     this.fx.push({k:'leak',x:k.x,y:k.y,t:0,life:.7});
     this.g.onLeak(this,k,n);
   }
-  damage(k,dmg,d,from){
+  damage(k,dmg,d,from,ab,dot){
     if(k.dead)return;
-    k.hp-=dmg*MULT[d][k.a];k.hit=.1;
+    k.hp-=dmg*MULT[d][k.a]*(k.air&&ab?ab:1);if(!dot)k.hit=.1;
     if(k.hp<=0){
       k.dead=true;const C=CREEPS[k.key];
       const b=Math.round(C.b*UPG[k.lv||0].b);
       this.gold+=b;this.st.kills++;if(from)from.kills++;
-      this.fx.push({k:'die',x:k.x,y:k.y,c:C.col,r:C.sz,t:0,life:.5});
+      this.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:C.col,r:C.sz,t:0,life:.5});
       this.fx.push({k:'txt',x:k.x,y:k.y-.2,s:'+'+b,t:0,life:.8});
     }
   }
-  fire(t,k,T,L){
-    t.cd=L.rate;t.flash=.12;
-    const exp=L.spl?0:L.dmg*MULT[T.d][k.a];k.pend+=exp; // erwarteter Schaden: verhindert Overkill
-    this.shots.push({x:t.x+Math.cos(t.ang)*.25,y:t.y+Math.sin(t.ang)*.25,tk:k,tx:k.x,ty:k.y,sp:T.ps,d:T.d,dmg:L.dmg,spl:L.spl||0,slow:L.slow||0,st:L.st||0,key:t.key,from:t,a:t.ang,exp});
+  fire(t,k,s){
+    const T=TOWERS[t.key];
+    const exp=s.spl?0:s.dmg*MULT[T.d][k.a]*(k.air?s.ab:1);k.pend+=exp; // erwarteter Schaden: verhindert Overkill
+    this.shots.push({x:t.x+Math.cos(t.ang)*.25,y:t.y+Math.sin(t.ang)*.25,tk:k,tx:k.x,ty:k.y,sp:T.ps,d:T.d,dmg:s.dmg,spl:s.spl,slow:s.slow,st:s.st,burn:s.burn,chain:s.chain,ab:s.ab,
+      air:s.air,ground:s.ground,key:t.key,path:t.path,from:t,a:t.ang,exp});
   }
   impact(s){
     s.tk.pend-=s.exp;
+    const ok=k=>!k.dead&&(k.air?s.air:s.ground);
     if(s.spl){
-      for(const k of this.creeps){if(k.dead)continue;const d=Math.hypot(k.x-s.tx,k.y-s.ty);if(d<=s.spl)this.damage(k,s.dmg*(d<s.spl*.45?1:.6),s.d,s.from);}
-      this.fx.push({k:'boom',x:s.tx,y:s.ty,r:s.spl,t:0,life:.35});
+      for(const k of this.creeps){
+        if(!ok(k))continue;const d=Math.hypot(k.x-s.tx,k.y-s.ty);if(d>s.spl)continue;
+        if(s.slow){k.slow=Math.max(k.slow,s.slow);k.slowT=Math.max(k.slowT,s.st);}
+        if(s.burn){k.burn=Math.max(k.burn,s.dmg*s.burn);k.burnT=3;k.burnFrom=s.from;}
+        this.damage(k,s.dmg*(d<s.spl*.45?1:.6),s.d,s.from,s.ab);
+      }
+      this.fx.push({k:s.key==='frost'?'shard':s.key==='ballista'?'flak':'boom',x:s.tx,y:s.ty,r:s.spl,t:0,life:.35});
     }else if(!s.tk.dead){
-      if(s.slow){s.tk.slow=Math.max(s.tk.slow,s.slow);s.tk.slowT=Math.max(s.tk.slowT,s.st);}
-      this.damage(s.tk,s.dmg,s.d,s.from);
+      const k=s.tk;
+      if(s.slow){k.slow=Math.max(k.slow,s.slow);k.slowT=Math.max(k.slowT,s.st);}
+      this.damage(k,s.dmg,s.d,s.from,s.ab);
       this.fx.push({k:'hit',x:s.tx,y:s.ty,c:DMG[s.d].c,t:0,life:.22});
+      if(s.chain){ // Kettenblitz: springt auf den nächsten Gegner, jeweils 80 % Schaden
+        let last=k,dmg=s.dmg;const done=new Set([k]);
+        for(let j=0;j<s.chain;j++){
+          dmg*=.8;let nb=null,nd=2.9;
+          for(const o of this.creeps){if(!ok(o)||done.has(o))continue;const d2=(o.x-last.x)**2+(o.y-last.y)**2;if(d2<nd){nd=d2;nb=o;}}
+          if(!nb)break;
+          this.fx.push({k:'bolt',x:last.x,y:last.y-(last.air?.32:0),x2:nb.x,y2:nb.y-(nb.air?.32:0),t:0,life:.25});
+          this.damage(nb,dmg,s.d,s.from,s.ab);done.add(nb);last=nb;
+        }
+      }
     }
   }
   update(dt){
@@ -510,23 +573,33 @@ class Lane{
     for(const k of this.creeps){
       if(k.dead){died=true;continue;}
       if(k.hit>0)k.hit-=dt;
+      if(k.burnT>0){k.burnT-=dt;this.damage(k,k.burn*dt,'S',k.burnFrom,1,true);if(k.dead){died=true;continue;}}
       const C=CREEPS[k.key];
       if(C.heal){k.ht-=dt;if(k.ht<=0){k.ht=1;let any=false;for(const o of this.creeps){if(!o.dead&&o.hp<o.mhp&&Math.hypot(o.x-k.x,o.y-k.y)<1.6){o.hp=Math.min(o.mhp,o.hp+o.mhp*C.heal);any=true;}}if(any)this.fx.push({k:'heal',x:k.x,y:k.y,t:0,life:.5});}}
       if(this.move(k,dt)){k.dead=true;died=true;this.leak(k);}
     }
     for(const t of this.towers){
       if(t.flash>0)t.flash-=dt;
-      const T=TOWERS[t.key];if(!T.d)continue;
-      const L=T.lv[t.lv];t.cd-=dt;
-      let best=null,bp=Infinity,alt=null,ap=Infinity;const r2=L.rng*L.rng;
-      for(const k of this.creeps){
-        if(k.dead)continue;const dx=k.x-t.x,dy=k.y-t.y;if(dx*dx+dy*dy>r2)continue;
-        const p=this.prog(k)+(L.slow&&k.slowT>.3?50:0);
-        if(!L.spl&&k.pend>=k.hp){if(p<ap){ap=p;alt=k;}continue;}
-        if(p<bp){bp=p;best=k;}
+      const s=S(t);if(!s)continue;
+      t.cd-=dt;
+      const r2=s.rng*s.rng,hits=k=>!k.dead&&(k.air?s.air:s.ground)&&(k.x-t.x)**2+(k.y-t.y)**2<=r2;
+      if(s.aura){ // Eiszeit: Frostwelle auf alles im Umkreis
+        if(t.cd>0)continue;let any=false;
+        for(const k of this.creeps){if(!hits(k))continue;any=true;k.slow=Math.max(k.slow,s.slow);k.slowT=Math.max(k.slowT,s.st);this.damage(k,s.dmg,TOWERS[t.key].d,t,1);}
+        if(any){t.cd=s.rate;t.flash=.2;this.fx.push({k:'pulse',x:t.x,y:t.y,r:s.rng,t:0,life:.45});}
+        continue;
       }
-      if(!best)best=alt;
-      if(best){t.ang=Math.atan2(best.y-t.y,best.x-t.x);if(t.cd<=0)this.fire(t,best,T,L);}
+      const pr=k=>this.prog(k)+(s.slow&&k.slowT>.3?50:0)+(!s.spl&&k.pend>=k.hp?1000:0);
+      if(s.multi>1){
+        const cand=[];for(const k of this.creeps)if(hits(k))cand.push([pr(k),k]);
+        if(!cand.length)continue;cand.sort((a,b)=>a[0]-b[0]);
+        t.ang=Math.atan2(cand[0][1].y-t.y,cand[0][1].x-t.x);
+        if(t.cd<=0){t.cd=s.rate;t.flash=.12;for(let i=0;i<Math.min(s.multi,cand.length);i++)this.fire(t,cand[i][1],s);}
+        continue;
+      }
+      let best=null,bp=Infinity;
+      for(const k of this.creeps){if(!hits(k))continue;const p=pr(k);if(p<bp){bp=p;best=k;}}
+      if(best){t.ang=Math.atan2(best.y-t.y,best.x-t.x);if(t.cd<=0){t.cd=s.rate;t.flash=.12;this.fire(t,best,s);}}
     }
     for(let i=this.shots.length-1;i>=0;i--){
       const s=this.shots[i];
@@ -537,7 +610,7 @@ class Lane{
     }
     if(died)this.creeps=this.creeps.filter(k=>!k.dead);
     if(this.fx.length){for(const e of this.fx)e.t+=dt;this.fx=this.fx.filter(e=>e.t<e.life);}
-    const dec=1-.03*dt;for(const a in this.armor)this.armor[a]*=dec;
+    const dec=1-.03*dt;for(const a in this.armor)this.armor[a]*=dec;this.airMem*=dec;
   }
 }
 
@@ -577,7 +650,7 @@ class AI{
   }
   think(){
     const L=this.L,p=this.p,len=L.f[SPAWN]||1;
-    const danger=L.time-L.lastLeak<6||L.creeps.some(k=>!k.dead&&L.f[k.tc]<len*.3);
+    const danger=L.time-L.lastLeak<6||L.creeps.some(k=>!k.dead&&(k.air?k.y>ROWS*.65:L.f[k.tc]<len*.3));
     const att=L.towers.reduce((n,t)=>n+(TOWERS[t.key].d?1:0),0);
     const off=L.st.sentGold+L.st.unitGold,share=off/Math.max(1,off+L.st.towerGold);
     if(!danger&&att>=3&&share<p.share)return this.offense();
@@ -597,25 +670,39 @@ class AI{
     const L=this.L,E=this.E,p=this.p,lim=Math.max(L.inc*1.6,12);
     const aff=CK.filter(k=>CREEPS[k].cost<=lim);
     if(!p.counter)return aff[(Math.random()*aff.length)|0];
-    const dps={P:1,N:1,M:1,S:1};
-    for(const t of E.towers){const T=TOWERS[t.key];if(!T.d)continue;const l=T.lv[t.lv];dps[T.d]+=l.dmg/l.rate*(l.spl?1.6:1);}
+    // Gegnerische Abwehr getrennt nach Boden und Luft
+    const G={P:1,N:1,M:1,S:1},A={P:1,N:1,M:1,S:1};
+    for(const t of E.towers){
+      const s=S(t);if(!s)continue;const d=TOWERS[t.key].d;
+      const v=s.dmg/s.rate*(s.spl?1.6:1)*s.multi*(1+s.chain*.5);
+      if(s.ground)G[d]+=v;if(s.air)A[d]+=v*s.ab;
+    }
+    const lenRatio=Math.sqrt(Math.max(1,(E.f[SPAWN]||20)/20)); // langes Labyrinth = Flieger im Vorteil
     let best=aff[0],bv=-1;
     for(const k of aff){
-      const C=CREEPS[k];let e=0;for(const d in dps)e+=dps[d]*MULT[d][C.a];
-      const v=(C.hp*UPG[L.ulv[k]].hp*(C.cnt||1)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
+      const C=CREEPS[k],D=C.air?A:G;let e=0;for(const d in D)e+=D[d]*MULT[d][C.a];
+      let v=(C.hp*UPG[L.ulv[k]].hp*(C.cnt||1)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
+      if(C.air)v*=lenRatio;
       if(v>bv){bv=v;best=k;}
     }
     return best;
   }
+  aaNeed(){
+    // Luftabwehr zählt nur, soweit sie die Flugroute in der Mitte abdeckt
+    const L=this.L,tot=L.airMem+L.armor.L+L.armor.M+L.armor.H+L.armor.F+1;
+    let aa=0;for(const t of L.towers){const s=S(t);if(s&&s.air)aa+=s.dmg/s.rate*s.ab*this.covAir(t.c,t.r,s.rng)/7;}
+    return L.time-L.lastAirLeak<25||(L.airMem/tot>.1&&aa<20+L.airMem*4);
+  }
   pickTower(){
     const L=this.L,p=this.p,att=L.towers.filter(t=>TOWERS[t.key].d);
     if(att.length<2)return 'arrow';
-    if(!p.counter)return ['arrow','arrow','frost','magic','cannon'][(Math.random()*5)|0];
+    if(!p.counter)return ['arrow','arrow','frost','magic','cannon','ballista'][(Math.random()*6)|0];
+    if(this.aaNeed())return 'ballista';
     const fr=att.filter(t=>t.key==='frost').length;
     if(fr<att.length/6-.5)return 'frost';
     let best='arrow',bv=-1;
     for(const key of ['arrow','magic','cannon']){
-      const T=TOWERS[key],l=T.lv[0],eff=l.dmg/l.rate/l.cost*(l.spl?1.8:1);
+      const T=TOWERS[key],eff=T.dmg/T.rate/T.cost*(T.spl?1.8:1);
       let v=0;for(const a in L.armor)v+=(L.armor[a]+.5)*MULT[T.d][a];
       v*=eff*(1+Math.random()*p.noise);
       if(v>bv){bv=v;best=key;}
@@ -623,11 +710,12 @@ class AI{
     return best;
   }
   cov(c,r,R=2.6){const x=c+.5,y=r+.5,R2=R*R;let n=0;for(const i of this.L.path){const dx=cx(i)-x,dy=cy(i)-y;if(dx*dx+dy*dy<=R2)n++;}return n;}
-  best(cands){
+  covAir(c,r,R=3.4){const dx=c+.5-MIDC-.5;if(Math.abs(dx)>R)return 0;const h=Math.sqrt(R*R-dx*dx),y=r+.5;return Math.max(0,Math.min(GOAL+.5,y+h)-Math.max(.5,y-h));}
+  best(cands,air){
     const L=this.L,base=L.f[SPAWN];let b=null,bv=-1e9;
     for(const i of cands){
       const c=i%COLS,r=(i/COLS)|0;if(L.canBuild(c,r))continue;
-      const v=(L.tmp[SPAWN]-base)*2+this.cov(c,r)*.6+Math.random()*this.p.noise*3;
+      const v=(L.tmp[SPAWN]-base)*2+(air?this.covAir(c,r)*1.5+this.cov(c,r)*.2:this.cov(c,r)*.6)+Math.random()*this.p.noise*3;
       if(v>bv){bv=v;b={c,r};}
     }
     return b;
@@ -637,33 +725,59 @@ class AI{
     for(const i of L.path){const c=i%COLS,r=(i/COLS)|0;for(const [dc,dr] of NB){const nc=c+dc,nr=r+dr;if(nc<0||nc>=COLS||nr<1||nr>=GOAL||this.open[nr]!==undefined)continue;const j=idx(nc,nr);if(!L.bl[j])s.add(j);}}
     return [...s];
   }
-  upgrade(){
-    const L=this.L;let b=null,bv=-1;
-    for(const t of L.towers){
-      const T=TOWERS[t.key];if(!T.d||t.lv>=T.lv.length-1)continue;
-      const cost=T.lv[t.lv+1].cost;if(cost>L.gold)continue;
-      const v=(this.cov(t.c,t.r)+1)/cost*(1+Math.random()*.3);if(v>bv){bv=v;b=t;}
+  airCells(){
+    // Felder nahe der Flugroute in der Mitte; Lücken der Sperren bleiben frei
+    const L=this.L,out=[];
+    for(let r=2;r<GOAL-1;r++)for(let c=MIDC-2;c<=MIDC+2;c++){const i=idx(c,r);if(!L.bl[i]&&this.open[r]!==c)out.push(i);}
+    return out;
+  }
+  choosePath(t){
+    const L=this.L,A=L.armor,tot=A.L+A.M+A.H+A.F+.1;
+    switch(t.key){
+      case 'arrow':return A.L/tot>.35?1:0;
+      case 'magic':return A.H/tot>.3?0:1;
+      case 'ballista':return L.airMem>8?0:1;
+      default:return Math.random()<.5?0:1;
     }
-    return b?!L.upgrade(b):false;
+  }
+  upgrade(){
+    // Schadenszuwachs pro Gold, gewichtet mit Abdeckung von Laufweg bzw. Flugroute
+    const L=this.L,needAA=this.aaNeed(),dps=x=>x.dmg/x.rate*x.multi*(1+x.chain*.5)*(x.spl?1.5:1)*(x.aura?2:1);
+    let b=null,bv=-1,bp;
+    for(const t of L.towers){
+      const s=S(t);if(!s)continue;
+      const cost=upCost(t);if(!cost||cost>L.gold)continue;
+      const path=t.lv===PATHLV?this.choosePath(t):t.path,nx=tStats(t.key,t.lv+1,path);
+      const w=(s.ground?this.cov(t.c,t.r):0)+(s.air?this.covAir(t.c,t.r,s.rng)*(needAA?1.2:.3):0)+1;
+      const v=w*(dps(nx)-dps(s))/cost*(1+Math.random()*.3);if(v>bv){bv=v;b=t;bp=path;}
+    }
+    return b?!L.upgrade(b,b.lv===PATHLV?bp:undefined):false;
   }
   defense(danger,att){
     const L=this.L,p=this.p;
-    if(att>=4&&Math.random()<(danger?p.upg*1.5:p.upg)&&this.upgrade())return true;
+    if(att>=4&&Math.random()<(danger?p.upg*1.5:p.upg)+(L.inc>60?.2:0)&&this.upgrade())return true;
     const walls=L.towers.length-att;
     let key=(att<3||att<walls*.6+3)?this.pickTower():'wall';
+    if(key==='ballista'){ // Luftabwehr an die Flugroute
+      if(L.gold<TOWERS.ballista.cost)return false;
+      const cell=this.best(this.airCells(),true);
+      if(cell)return !L.build(cell.c,cell.r,key);
+      key='arrow';
+    }
     let cell=this.planCell();
     // Mauern kosten fast nichts: lieber das Labyrinth verlängern als auf den nächsten Turm warten
-    if(cell&&key!=='wall'&&att>=2&&!danger&&walls<att*2+4&&L.gold<TOWERS[key].lv[0].cost)key='wall';
-    if(L.gold<TOWERS[key].lv[0].cost)return false;
-    if(cell&&walls>att*1.5&&L.gold>=40){let w=null,wv=3;for(const t of L.towers){if(t.key!=='wall')continue;const v=this.cov(t.c,t.r);if(v>wv){wv=v;w=t;}}if(w)return !L.replace(w,this.pickTower());}
+    if(cell&&key!=='wall'&&att>=2&&!danger&&walls<att*2+4&&L.gold<TOWERS[key].cost)key='wall';
+    if(L.gold<TOWERS[key].cost)return false;
+    if(cell&&walls>att*1.5&&L.gold>=40){let w=null,wv=3;for(const t of L.towers){if(t.key!=='wall')continue;const v=this.cov(t.c,t.r);if(v>wv){wv=v;w=t;}}if(w){const nk=this.pickTower();return !L.replace(w,nk==='ballista'?'arrow':nk);}}
     if(!cell){
       if(key==='wall')key=this.pickTower();
-      if(L.gold<TOWERS[key].lv[0].cost)return false;
+      if(key==='ballista')key='arrow';
+      if(L.gold<TOWERS[key].cost)return false;
       let w=null,wv=2;for(const t of L.towers){if(t.key!=='wall')continue;const v=this.cov(t.c,t.r);if(v>wv){wv=v;w=t;}}
-      if(w&&L.gold>=TOWERS[key].lv[0].cost+8)return !L.replace(w,key);
+      if(w&&L.gold>=TOWERS[key].cost+8)return !L.replace(w,key);
       if(this.upgrade())return true;
       cell=this.best(this.nearPath());
-      if(!cell||L.gold<TOWERS[key].lv[0].cost)return false;
+      if(!cell||L.gold<TOWERS[key].cost)return false;
     }
     return !L.build(cell.c,cell.r,key);
   }
@@ -691,7 +805,7 @@ class Game{
       if(this.waveT<=0){
         this.waveN++;this.waveT+=CFG.waveEvery;const w=waveDef(this.waveN);
         for(const l of this.L)if(!l.remote)for(let j=0;j<w.cnt;j++)l.enqueue(w.k,{hm:w.hm});
-        if(this.mode!=='demo')ui.toast(`Welle ${this.waveN}: ${w.cnt*(CREEPS[w.k].cnt||1)}× ${CREEPS[w.k].n}`);
+        if(this.mode!=='demo')ui.toast(`Welle ${this.waveN}: ${w.cnt*(CREEPS[w.k].cnt||1)}× ${CREEPS[w.k].n}${CREEPS[w.k].air?' (Luft)':''}`);
       }
     }
     for(const a of this.ai)a.update(dt);
@@ -783,30 +897,34 @@ function snap(L){
   for(const k of L.creeps)cr.push(k.id,Math.round(k.x*100),Math.round(k.y*100),CK.indexOf(k.key),Math.round(k.hp/k.mhp*100),k.slowT>0?1:0,k.sender>=0?1:0,k.lv||0);
   const m={t:'st',l:L.lives,g:Math.floor(L.gold),i:L.inc,cr,s:[L.st.kills,L.st.leaks,L.st.sent,L.st.maxInc]};
   net.twT-=CFG.snapEvery;
-  if(L.tVer!==net.lastTw||net.twT<=0){net.lastTw=L.tVer;net.twT=2;m.tw=[];for(const t of L.towers)m.tw.push(t.c,t.r,TK.indexOf(t.key),t.lv);}
+  if(L.tVer!==net.lastTw||net.twT<=0){net.lastTw=L.tVer;net.twT=2;m.tw=[];for(const t of L.towers)m.tw.push(t.c,t.r,TK.indexOf(t.key),t.lv,t.path+1);}
   return m;
 }
 function applySnap(m){
   const R=game.L[1];R.lives=m.l;R.gold=m.g;R.inc=m.i;R.st.kills=m.s[0];R.st.leaks=m.s[1];R.st.sent=m.s[2];R.st.maxInc=m.s[3];
   if(m.tw){
     R.towers=[];R.bl.fill(0);R.tAt.fill(null);
-    for(let j=0;j<m.tw.length;j+=4){const t={key:TK[m.tw[j+2]],c:m.tw[j],r:m.tw[j+1],lv:m.tw[j+3],ang:-Math.PI/2,flash:0};t.x=t.c+.5;t.y=t.r+.5;R.towers.push(t);R.bl[idx(t.c,t.r)]=1;R.tAt[idx(t.c,t.r)]=t;}
+    for(let j=0;j<m.tw.length;j+=5){
+      const key=TK[m.tw[j+2]];if(!key)continue;
+      const t={key,c:m.tw[j],r:m.tw[j+1],lv:Math.max(1,Math.min(MAXLV,m.tw[j+3]|0)),path:(m.tw[j+4]|0)-1,ang:-Math.PI/2,flash:0};
+      t.x=t.c+.5;t.y=t.r+.5;R.towers.push(t);R.bl[idx(t.c,t.r)]=1;R.tAt[idx(t.c,t.r)]=t;
+    }
     computeField(R.bl,R.f);R.updatePath();
   }
   const prev=new Map(R.creeps.map(k=>[k.id,k])),list=[];
   for(let j=0;j<m.cr.length;j+=8){
-    const id=m.cr[j],x=m.cr[j+1]/100,y=m.cr[j+2]/100,key=CK[m.cr[j+3]];
+    const id=m.cr[j],x=m.cr[j+1]/100,y=m.cr[j+2]/100,key=CK[m.cr[j+3]];if(!key)continue;
     let k=prev.get(id);
-    if(k)prev.delete(id);else k={id,key,a:CREEPS[key].a,sz:CREEPS[key].sz,x,y,ang:Math.PI/2,hit:0,ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,mhp:100};
+    if(k)prev.delete(id);else k={id,key,a:CREEPS[key].a,air:!!CREEPS[key].air,sz:CREEPS[key].sz,x,y,ang:Math.PI/2,hit:0,ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,mhp:100};
     k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;k.lv=m.cr[j+7]|0;list.push(k);
   }
-  for(const k of prev.values())if(k.hp<40)R.fx.push({k:'die',x:k.x,y:k.y,c:CREEPS[k.key].col,r:k.sz,t:0,life:.5});
+  for(const k of prev.values())if(k.hp<40)R.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:CREEPS[k.key].col,r:k.sz,t:0,life:.5});
   R.creeps=list;
 }
 function remoteTick(R,dt){
   const a=Math.min(1,dt*12);
   for(const k of R.creeps){const dx=k.nx-k.x,dy=k.ny-k.y;if(dx*dx+dy*dy>1e-4)k.ang=Math.atan2(dy,dx);k.x+=dx*a;k.y+=dy*a;}
-  for(const t of R.towers){const T=TOWERS[t.key];if(!T.d)continue;const rr=T.lv[t.lv].rng;let b=null,bd=rr*rr;for(const k of R.creeps){const d=(k.x-t.x)**2+(k.y-t.y)**2;if(d<bd){bd=d;b=k;}}if(b)t.ang=Math.atan2(b.y-t.y,b.x-t.x);}
+  for(const t of R.towers){const s=S(t);if(!s)continue;let b=null,bd=s.rng*s.rng;for(const k of R.creeps){if(k.air?!s.air:!s.ground)continue;const d=(k.x-t.x)**2+(k.y-t.y)**2;if(d<bd){bd=d;b=k;}}if(b)t.ang=Math.atan2(b.y-t.y,b.x-t.x);}
   if(R.fx.length){for(const e of R.fx)e.t+=dt;R.fx=R.fx.filter(e=>e.t<e.life);}
 }
 function onNet(m){
@@ -883,7 +1001,8 @@ function laneBg(side,s){
   c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=2;c.strokeRect(1,1,W-2,H-2);
   bgCache.set(key,cv2);return cv2;
 }
-function drawTower(c,key,lv,x,y,s,ang,fl,tm){
+const PATHCOL=['#7fe0ff','#ff9f5a'];
+function drawTower(c,key,lv,x,y,s,ang,fl,tm,path=-1){
   const h=s*.43,top=key==='wall'?'#958d80':'#7a7369',side='#4b463f';
   c.fillStyle='rgba(0,0,0,.28)';rr(c,x-h+s*.05,y-h+s*.09,h*2,h*2,s*.12);c.fill();
   c.fillStyle=side;rr(c,x-h,y-h,h*2,h*2,s*.12);c.fill();
@@ -895,35 +1014,56 @@ function drawTower(c,key,lv,x,y,s,ang,fl,tm){
     c.moveTo(x,y-h);c.lineTo(x,y-h*.38);c.moveTo(x-h*.5,y-h*.38);c.lineTo(x-h*.5,y+h*.3);c.moveTo(x+h*.5,y-h*.38);c.lineTo(x+h*.5,y+h*.3);c.moveTo(x,y+h*.3);c.lineTo(x,y+h*.78);c.stroke();
     return;
   }
-  const rim=lv===2?'#f0c24b':lv===1?'#d9dde3':'#3e3a35';
-  const plat={arrow:'#7b5230',frost:'#4f7187',magic:'#3d3452',cannon:'#4a4640'}[key];
-  circ(c,x,y-h*.1,h*.74);c.fillStyle=plat;c.fill();c.lineWidth=Math.max(1,s*(lv?.07:.04));c.strokeStyle=rim;c.stroke();
+  // Rand zeigt die Stufe: grau bis 3, silber bis 6, gold bis 10, danach Pfadfarbe
+  const rim=path>=0?PATHCOL[path]:lv>=7?'#f0c24b':lv>=4?'#d9dde3':'#3e3a35';
+  const plat={arrow:'#7b5230',frost:'#4f7187',magic:'#3d3452',cannon:'#4a4640',ballista:'#5d4a35'}[key];
   const yy=y-h*.1;
+  if(path>=0){circ(c,x,yy,h*.9);c.fillStyle=PATHCOL[path];c.globalAlpha=.18;c.fill();c.globalAlpha=1;}
+  circ(c,x,yy,h*.74);c.fillStyle=plat;c.fill();c.lineWidth=Math.max(1,s*(lv>=4?.07:.04));c.strokeStyle=rim;c.stroke();
   if(key==='arrow'){
     c.save();c.translate(x,yy);c.rotate(ang);
+    const long=path===0?1.25:1;
     c.strokeStyle='#f2c14e';c.lineWidth=Math.max(1.5,s*.08);c.beginPath();c.arc(-h*.05,0,h*.5,-1.2,1.2);c.stroke();
-    c.strokeStyle='#e9dcc0';c.lineWidth=Math.max(1,s*.04);c.beginPath();c.moveTo(-h*.45,0);c.lineTo(h*.55,0);c.stroke();
-    c.fillStyle='#e9dcc0';c.beginPath();c.moveTo(h*.72,0);c.lineTo(h*.48,-h*.14);c.lineTo(h*.48,h*.14);c.fill();
+    c.strokeStyle='#e9dcc0';c.fillStyle='#e9dcc0';c.lineWidth=Math.max(1,s*.04);
+    for(const o of path===1?[-h*.16,h*.16]:[0]){c.beginPath();c.moveTo(-h*.45,o);c.lineTo(h*.55*long,o);c.stroke();c.beginPath();c.moveTo(h*.72*long,o);c.lineTo(h*.48*long,o-h*.14);c.lineTo(h*.48*long,o+h*.14);c.fill();}
     c.restore();
   }else if(key==='frost'){
+    if(path===0){c.strokeStyle='rgba(166,226,255,.55)';c.lineWidth=1.5;circ(c,x,yy,h*(.85+Math.sin(tm*3)*.05));c.stroke();}
     c.fillStyle='#a6e2ff';c.beginPath();c.moveTo(x,yy-h*.7);c.lineTo(x+h*.36,yy);c.lineTo(x,yy+h*.5);c.lineTo(x-h*.36,yy);c.closePath();c.fill();
     c.fillStyle='#e9f9ff';c.beginPath();c.moveTo(x,yy-h*.7);c.lineTo(x,yy+h*.5);c.lineTo(x-h*.36,yy);c.closePath();c.fill();
-    if(fl>0){c.globalAlpha=fl*5;circ(c,x,yy,h*.8);c.fillStyle='rgba(166,226,255,.5)';c.fill();c.globalAlpha=1;}
+    if(path===1){c.fillStyle='#d9f4ff';for(const sd of [-1,1]){c.beginPath();c.moveTo(x+sd*h*.5,yy-h*.35);c.lineTo(x+sd*h*.66,yy+h*.05);c.lineTo(x+sd*h*.38,yy+h*.1);c.fill();}}
+    if(fl>0){c.globalAlpha=Math.min(1,fl*5);circ(c,x,yy,h*.8);c.fillStyle='rgba(166,226,255,.5)';c.fill();c.globalAlpha=1;}
   }else if(key==='magic'){
-    const p=.85+Math.sin(tm*3+x)*.08;
-    circ(c,x,yy,h*.62*p);c.fillStyle='rgba(199,155,255,.25)';c.fill();
-    circ(c,x,yy,h*.4);c.fillStyle='#b98cff';c.fill();
+    const p=.85+Math.sin(tm*3+x)*.08,big=path===0?1.2:1;
+    circ(c,x,yy,h*.62*p*big);c.fillStyle='rgba(199,155,255,.25)';c.fill();
+    circ(c,x,yy,h*.4*big);c.fillStyle=path===1?'#9fd8ff':'#b98cff';c.fill();
     circ(c,x-h*.13,yy-h*.14,h*.13);c.fillStyle='#f3e8ff';c.fill();
     const a=tm*2+x;circ(c,x+Math.cos(a)*h*.6,yy+Math.sin(a)*h*.6,Math.max(1,h*.08));c.fillStyle='#e7d6ff';c.fill();
+    if(path===1){c.strokeStyle='#e9f6ff';c.lineWidth=Math.max(1,s*.04);c.beginPath();c.moveTo(x-h*.15,yy-h*.25);c.lineTo(x+h*.05,yy-h*.02);c.lineTo(x-h*.06,yy+h*.02);c.lineTo(x+h*.15,yy+h*.25);c.stroke();}
   }else if(key==='cannon'){
     c.save();c.translate(x,yy);c.rotate(ang);
-    c.fillStyle='#29282c';rr(c,0,-h*.2,h*.95,h*.4,h*.1);c.fill();
-    c.fillStyle='#4b4a52';c.fillRect(h*.78,-h*.24,h*.18,h*.48);
-    if(fl>0){circ(c,h*1.08,0,h*.3);c.fillStyle='#ffb347';c.fill();}
+    const w=path===0?.58:.4,l=path===0?.7:.95;
+    c.fillStyle='#29282c';rr(c,0,-h*w/2,h*l,h*w,h*.1);c.fill();
+    c.fillStyle=path===1?'#ff8a3d':'#4b4a52';c.fillRect(h*(l-.17),-h*(w/2+.04),h*.18,h*(w+.08));
+    if(fl>0){circ(c,h*(l+.13),0,h*.3);c.fillStyle='#ffb347';c.fill();}
     c.restore();
     circ(c,x,yy,h*.42);c.fillStyle='#3a393f';c.fill();circ(c,x-h*.12,yy-h*.12,h*.12);c.fillStyle='#6a6973';c.fill();
+  }else if(key==='ballista'){
+    c.save();c.translate(x,yy);c.rotate(ang);
+    c.fillStyle='#8a6a43';rr(c,-h*.45,-h*.12,h*1.05,h*.24,h*.06);c.fill();
+    c.strokeStyle='#cfd6df';c.lineWidth=Math.max(1.5,s*.07);
+    for(const o of path===0?[.25,.5]:[.35]){c.beginPath();c.moveTo(h*o,-h*.7);c.quadraticCurveTo(h*(o-.3),0,h*o,h*.7);c.stroke();}
+    c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;c.beginPath();c.moveTo(h*.3,-h*.66);c.lineTo(-h*.3,0);c.lineTo(h*.3,h*.66);c.stroke();
+    c.fillStyle='#8fd3ff';c.beginPath();c.moveTo(h*(path===1?.95:.8),0);c.lineTo(h*.55,-h*.13);c.lineTo(h*.55,h*.13);c.fill();
+    if(path===1){c.strokeStyle='#8fd3ff';c.lineWidth=1.5;c.beginPath();c.moveTo(h*.75,0);c.lineTo(h*.62,-h*.2);c.stroke();}
+    c.restore();
   }
-  if(lv>0&&s>=14){c.fillStyle='#f0c24b';for(let i=0;i<lv;i++){const px=x-(lv-1)*s*.09+i*s*.18,py=y+h*.72;c.beginPath();c.moveTo(px,py-s*.06);c.lineTo(px+s*.06,py);c.lineTo(px,py+s*.06);c.lineTo(px-s*.06,py);c.fill();}}
+  if(lv>1&&s>=16){ // Stufenschild
+    const fs=Math.max(8,Math.round(s*.3)),bw=fs*(lv>=10?1.35:.95),bx=x+h-bw*.55,by=y+h*.62;
+    c.fillStyle=path>=0?PATHCOL[path]:lv>=7?'#f0c24b':'#e7e2d8';rr(c,bx-bw/2,by-fs*.6,bw,fs*1.2,fs*.35);c.fill();
+    c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=1;c.stroke();
+    c.fillStyle='#1b1916';c.font=`700 ${fs}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(lv),bx,by+.5);c.textBaseline='alphabetic';
+  }
 }
 function creepShape(c,a,x,y,r,ang){
   if(a==='L')circ(c,x,y,r);
@@ -932,11 +1072,20 @@ function creepShape(c,a,x,y,r,ang){
   else poly(c,x,y,r*1.05,8,Math.PI/8);
 }
 function drawCreep(c,k,x,y,s,tm){
-  const C=CREEPS[k.key],lv=k.lv||0,r=C.sz*s*(1+lv*.08),a=C.a,detail=s>=14;
-  c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+r*.12,y+r*.62,r*.95,r*.42,0,0,Math.PI*2);c.fill();
+  const C=CREEPS[k.key],lv=k.lv||0,r=C.sz*s*(1+lv*.08),a=C.a,detail=s>=14,air=!!C.air;
+  if(air){ // Flieger: Schatten am Boden, Körper in der Luft, schlagende Flügel
+    c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+r*.25,y+r*.85,r*.75,r*.28,0,0,Math.PI*2);c.fill();
+    y-=s*.32;
+    const fl=.55+.45*Math.sin(tm*(k.key==='dragon'?7:13)+(k.id||0)),ws=k.key==='dragon'?1.9:k.key==='griffin'?1.6:1.4;
+    const ex=Math.cos(k.ang),ey=Math.sin(k.ang),px=-ey,py=ex;
+    c.fillStyle=k.key==='griffin'?'#f3e6c4':k.key==='dragon'?'#7e2621':'#2f2c3b';
+    for(const sd of [-1,1]){c.beginPath();c.moveTo(x+px*r*.4*sd,y+py*r*.4*sd);c.lineTo(x+px*r*ws*sd*fl-ex*r*.5,y+py*r*ws*sd*fl-ey*r*.5);c.lineTo(x-ex*r*.7+px*r*.3*sd,y-ey*r*.7+py*r*.3*sd);c.closePath();c.fill();}
+  }else{
+    c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+r*.12,y+r*.62,r*.95,r*.42,0,0,Math.PI*2);c.fill();
+  }
   if(k.sender>=0&&detail){circ(c,x,y,r*1.28);c.strokeStyle=k.sideCol;c.lineWidth=Math.max(1,s*.05);c.stroke();}
   if(C.heal&&detail){c.strokeStyle='rgba(95,211,138,.35)';c.lineWidth=1;circ(c,x,y,1.6*s*.5+Math.sin(tm*4)*2);c.stroke();}
-  const bob=a==='L'?Math.sin(tm*12+k.id)*r*.08:0;y+=bob;
+  const bob=a==='L'&&!air?Math.sin(tm*12+k.id)*r*.08:0;y+=bob;
   creepShape(c,a,x,y,r,k.ang);c.fillStyle=C.col;c.fill();
   c.lineWidth=a==='F'?Math.max(1.5,s*.07):Math.max(1,s*.035);c.strokeStyle=a==='F'?'#f4f1ea':'rgba(0,0,0,.5)';c.stroke();
   if(detail){
@@ -948,7 +1097,10 @@ function drawCreep(c,k,x,y,s,tm){
     if(k.key==='runner'){c.strokeStyle='rgba(255,217,74,.55)';c.lineWidth=1.5;for(const o of [-.4,.4]){c.beginPath();c.moveTo(x-ex*r*1.2+px*r*o,y-ey*r*1.2+py*r*o);c.lineTo(x-ex*r*2+px*r*o,y-ey*r*2+py*r*o);c.stroke();}}
     if(k.key==='knight'){c.strokeStyle='#5a6070';c.lineWidth=Math.max(1,s*.04);c.beginPath();c.moveTo(x-px*r*.6,y-py*r*.6);c.lineTo(x+px*r*.6,y+py*r*.6);c.stroke();}
     if(k.key==='shaman'){c.strokeStyle='#8a5a30';c.lineWidth=Math.max(1,s*.05);c.beginPath();c.moveTo(x+px*r*1.1,y+py*r*1.1);c.lineTo(x+px*r*1.1+ex*r*.9,y+py*r*1.1+ey*r*.9);c.stroke();circ(c,x+px*r*1.1+ex*r*.95,y+py*r*1.1+ey*r*.95,r*.18);c.fillStyle='#9ff0b8';c.fill();}
+    if(k.key==='crow'||k.key==='griffin'){c.fillStyle='#f0a531';c.beginPath();c.moveTo(x+ex*r*1.25,y+ey*r*1.25);c.lineTo(x+ex*r*.8+px*r*.2,y+ey*r*.8+py*r*.2);c.lineTo(x+ex*r*.8-px*r*.2,y+ey*r*.8-py*r*.2);c.fill();}
+    if(k.key==='dragon'){c.fillStyle='#ffd27a';for(const sd of [-1,1]){c.beginPath();c.moveTo(x-ex*r*.1+px*r*.45*sd,y-ey*r*.1+py*r*.45*sd);c.lineTo(x-ex*r*.7+px*r*.6*sd,y-ey*r*.7+py*r*.6*sd);c.lineTo(x-ex*r*.25+px*r*.25*sd,y-ey*r*.25+py*r*.25*sd);c.fill();}}
   }
+  if(k.burnT>0){c.fillStyle='#ff8a3d';for(let i=0;i<3;i++){const a=tm*9+i*2.1+(k.id||0);circ(c,x+Math.cos(a)*r*.6,y-r*.4-Math.abs(Math.sin(a*1.3))*r*.6,Math.max(1,r*.16));c.fill();}}
   if(k.hit>0){creepShape(c,a,x,y,r,k.ang);c.fillStyle=`rgba(255,255,255,${Math.min(.7,k.hit*7)})`;c.fill();}
   if(k.slowT>0){creepShape(c,a,x,y,r*1.12,k.ang);c.strokeStyle='rgba(166,226,255,.85)';c.lineWidth=Math.max(1,s*.05);c.stroke();}
   if(lv&&detail){c.fillStyle='#f0c24b';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1;const py=y-r-(k.hp<k.mhp?s*.08+9:5),d=Math.max(2.5,s*.09);for(let i=0;i<lv;i++){const px=x+(i-(lv-1)/2)*d*2.4;c.beginPath();c.moveTo(px,py-d);c.lineTo(px+d,py);c.lineTo(px,py+d);c.lineTo(px-d,py);c.closePath();c.fill();c.stroke();}}
@@ -957,15 +1109,24 @@ function drawCreep(c,k,x,y,s,tm){
 }
 function drawShot(c,sh,x,y,s){
   const a=sh.a||0;
+  if(sh.tk&&sh.tk.air)y-=s*.32*Math.min(1,Math.hypot(sh.x-sh.from.x,sh.y-sh.from.y)/1.2);
   if(sh.key==='arrow'){c.strokeStyle='#f6e1a8';c.lineWidth=Math.max(1,s*.05);c.beginPath();c.moveTo(x-Math.cos(a)*s*.18,y-Math.sin(a)*s*.18);c.lineTo(x+Math.cos(a)*s*.12,y+Math.sin(a)*s*.12);c.stroke();}
-  else if(sh.key==='magic'){circ(c,x,y,s*.17);c.fillStyle='rgba(199,155,255,.35)';c.fill();circ(c,x,y,s*.08);c.fillStyle='#efe2ff';c.fill();}
-  else if(sh.key==='cannon'){circ(c,x+s*.04,y+s*.06,s*.09);c.fillStyle='rgba(0,0,0,.3)';c.fill();circ(c,x,y,s*.09);c.fillStyle='#232226';c.fill();}
+  else if(sh.key==='ballista'){c.strokeStyle='#dfe6ee';c.lineWidth=Math.max(1.5,s*.07);c.beginPath();c.moveTo(x-Math.cos(a)*s*.3,y-Math.sin(a)*s*.3);c.lineTo(x+Math.cos(a)*s*.16,y+Math.sin(a)*s*.16);c.stroke();c.fillStyle='#8fd3ff';circ(c,x-Math.cos(a)*s*.3,y-Math.sin(a)*s*.3,Math.max(1.5,s*.06));c.fill();}
+  else if(sh.key==='magic'){circ(c,x,y,s*.17);c.fillStyle=sh.path===1?'rgba(159,216,255,.4)':'rgba(199,155,255,.35)';c.fill();circ(c,x,y,s*.08);c.fillStyle='#efe2ff';c.fill();}
+  else if(sh.key==='cannon'){circ(c,x+s*.04,y+s*.06,s*.09);c.fillStyle='rgba(0,0,0,.3)';c.fill();circ(c,x,y,s*.09);c.fillStyle=sh.burn?'#ff8a3d':'#232226';c.fill();}
   else{c.fillStyle='#d9f4ff';c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.moveTo(s*.14,0);c.lineTo(0,-s*.05);c.lineTo(-s*.1,0);c.lineTo(0,s*.05);c.fill();c.restore();}
 }
-function drawFx(c,e,x,y,s,big){
-  const p=e.t/e.life;
+function drawFx(c,e,ox,oy,s,big){
+  const p=e.t/e.life,x=ox+e.x*s,y=oy+e.y*s;
   if(e.k==='hit'){c.globalAlpha=1-p;circ(c,x,y,s*(.08+p*.18));c.fillStyle=e.c;c.fill();}
   else if(e.k==='boom'){c.globalAlpha=(1-p)*.8;circ(c,x,y,e.r*s*(.4+p*.6));c.fillStyle='rgba(255,143,69,.35)';c.fill();c.strokeStyle='#ffb36b';c.lineWidth=2;c.stroke();}
+  else if(e.k==='flak'){c.globalAlpha=(1-p)*.8;circ(c,x,y-s*.32,e.r*s*(.4+p*.6));c.strokeStyle='#cfe9ff';c.lineWidth=2;c.stroke();}
+  else if(e.k==='shard'){c.globalAlpha=(1-p)*.8;circ(c,x,y,e.r*s*(.3+p*.7));c.fillStyle='rgba(166,226,255,.25)';c.fill();c.strokeStyle='#e9f9ff';c.lineWidth=1.5;c.stroke();}
+  else if(e.k==='pulse'){c.globalAlpha=(1-p)*.7;circ(c,x,y,e.r*s*(.2+p*.8));c.fillStyle='rgba(166,226,255,.12)';c.fill();c.strokeStyle='#bfeaff';c.lineWidth=2;c.stroke();}
+  else if(e.k==='bolt'){
+    const x2=ox+e.x2*s,y2=oy+e.y2*s;c.globalAlpha=1-p;c.strokeStyle='#dff3ff';c.lineWidth=Math.max(1.5,s*.07);c.beginPath();c.moveTo(x,y);
+    for(let i=1;i<4;i++){const f=i/4;c.lineTo(x+(x2-x)*f+(Math.random()-.5)*s*.3,y+(y2-y)*f+(Math.random()-.5)*s*.3);}c.lineTo(x2,y2);c.stroke();
+  }
   else if(e.k==='die'){c.globalAlpha=1-p;c.fillStyle=e.c;for(let i=0;i<7;i++){const a=i/7*6.283+e.x,d=s*(.1+p*.5);circ(c,x+Math.cos(a)*d,y+Math.sin(a)*d,Math.max(1,s*e.r*.3*(1-p)));c.fill();}}
   else if(e.k==='txt'&&big){c.globalAlpha=1-p*p;c.fillStyle='#f0c24b';c.font=`700 ${Math.max(11,s*.48)}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.fillText(e.s,x,y-p*s*.8);}
   else if(e.k==='leak'){c.globalAlpha=1-p;c.fillStyle='rgba(255,70,60,.45)';c.fillRect(x-s*1.5,y-s*.5,s*3,s);}
@@ -976,8 +1137,8 @@ function drawFx(c,e,x,y,s,big){
 function iconCanvas(el,kind,key,lv=0){
   const d=Math.min(2,window.devicePixelRatio||1),w=el.clientWidth||34;el.width=w*d;el.height=w*d;
   const c=el.getContext('2d');c.scale(d,d);
-  if(kind==='t')drawTower(c,key,0,w/2,w/2+1,w*.95,-.6,0,0);
-  else drawCreep(c,{key,lv:0,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1,Math.min(w*1.55,w*.42/CREEPS[key].sz),0);
+  if(kind==='t')drawTower(c,key,1,w/2,w/2+1,w*.95,-.6,0,0);
+  else{const air=CREEPS[key].air,sc=Math.min(w*1.55,w*(air?.32:.42)/CREEPS[key].sz);drawCreep(c,{key,lv:0,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1+(air?sc*.2:0),sc,0);}
 }
 
 /* =====================================================================
@@ -1019,19 +1180,25 @@ function drawLane(L,R,mine,tm){
   const s=R.s,ox=R.x,oy=R.y,big=s>=14;
   ctx.drawImage(laneBg(L.side,s),ox,oy,COLS*s,ROWS*s);
   drawPath(L.path,R,'rgba(255,236,190,.4)',true,tm);
+  let anyAir=false;for(const k of L.creeps)if(k.air&&!k.dead){anyAir=true;break;}
+  if(anyAir){ // Flugroute
+    ctx.save();ctx.strokeStyle='rgba(143,211,255,.45)';ctx.lineWidth=Math.max(1.5,s*.08);ctx.setLineDash([s*.15,s*.35]);ctx.lineDashOffset=reduced?0:-tm*s*2;
+    ctx.beginPath();ctx.moveTo(ox+(MIDC+.5)*s,oy+s*.5);ctx.lineTo(ox+(MIDC+.5)*s,oy+(GOAL+.5)*s);ctx.stroke();ctx.restore();
+  }
   if(mine&&ghost&&ghost.path)drawPath(ghost.path,R,ghost.ok?'rgba(150,215,255,.75)':'rgba(255,95,85,.7)',false,tm);
-  const sel=mine?selT:null;
-  if(sel&&TOWERS[sel.key].d){const rg=TOWERS[sel.key].lv[sel.lv].rng*s;circ(ctx,ox+sel.x*s,oy+sel.y*s,rg);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();}
-  for(const t of L.towers)drawTower(ctx,t.key,t.lv,ox+t.x*s,oy+t.y*s,s,t.ang,t.flash||0,tm);
+  const sel=mine?selT:null,ss=sel?S(sel):null;
+  if(ss){circ(ctx,ox+sel.x*s,oy+sel.y*s,ss.rng*s);ctx.fillStyle=ss.ground?'rgba(255,255,255,.08)':'rgba(143,211,255,.1)';ctx.fill();ctx.strokeStyle=ss.ground?'rgba(255,255,255,.5)':'rgba(143,211,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
+  for(const t of L.towers)drawTower(ctx,t.key,t.lv,ox+t.x*s,oy+t.y*s,s,t.ang,t.flash||0,tm,t.path);
   if(sel){ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(ctx,ox+sel.c*s+1,oy+sel.r*s+1,s-2,s-2,s*.15);ctx.stroke();}
   const sideCol=L.side===0?COL.opp:COL.me;
-  for(const k of L.creeps){if(k.dead)continue;k.sideCol=sideCol;drawCreep(ctx,k,ox+(k.x+k.ox)*s,oy+(k.y+k.oy)*s,s,tm);}
+  for(const k of L.creeps){if(k.dead||k.air)continue;k.sideCol=sideCol;drawCreep(ctx,k,ox+(k.x+k.ox)*s,oy+(k.y+k.oy)*s,s,tm);}
   for(const sh of L.shots)drawShot(ctx,sh,ox+sh.x*s,oy+sh.y*s,s);
-  for(const e of L.fx)drawFx(ctx,e,ox+e.x*s,oy+e.y*s,s,big);
+  for(const k of L.creeps){if(k.dead||!k.air)continue;k.sideCol=sideCol;drawCreep(ctx,k,ox+(k.x+k.ox)*s,oy+(k.y+k.oy)*s,s,tm);}
+  for(const e of L.fx)drawFx(ctx,e,ox,oy,s,big);
   if(mine&&ghost){
-    const gx=ox+(ghost.c+.5)*s,gy=oy+(ghost.r+.5)*s;
-    if(ghost.key&&TOWERS[ghost.key].d){circ(ctx,gx,gy,TOWERS[ghost.key].lv[0].rng*s);ctx.fillStyle=ghost.ok?'rgba(150,215,255,.08)':'rgba(255,90,80,.08)';ctx.fill();}
-    ctx.globalAlpha=.6;drawTower(ctx,ghost.key,0,gx,gy,s,-Math.PI/2,0,tm);ctx.globalAlpha=1;
+    const gx=ox+(ghost.c+.5)*s,gy=oy+(ghost.r+.5)*s,gs=tStats(ghost.key,1,-1);
+    if(gs){circ(ctx,gx,gy,gs.rng*s);ctx.fillStyle=ghost.ok?'rgba(150,215,255,.08)':'rgba(255,90,80,.08)';ctx.fill();}
+    ctx.globalAlpha=.6;drawTower(ctx,ghost.key,1,gx,gy,s,-Math.PI/2,0,tm);ctx.globalAlpha=1;
     if(!ghost.ok){ctx.fillStyle='rgba(255,70,60,.35)';ctx.fillRect(ox+ghost.c*s,oy+ghost.r*s,s,s);}
   }
 }
@@ -1066,16 +1233,16 @@ const ui={
     setTxt($('#oLives'),Math.max(0,op.lives));setTxt($('#oInc'),'+'+op.inc);
     if(game.opts.waves){setTxt($('#hWaveL'),'Welle '+(game.waveN+1)+' in');setTxt($('#hWaveT'),fmtT(game.waveT+Math.max(0,game.startIn)));}
     else{setTxt($('#hWaveL'),'Spielzeit');setTxt($('#hWaveT'),fmtT(game.t));}
-    for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].lv[0].cost);el.classList.toggle('on',buildSel===k);}
+    for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].cost);el.classList.toggle('on',buildSel===k);}
     for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',me.gold<CREEPS[el.dataset.s].cost);
     for(const el of document.querySelectorAll('[data-u]')){const c=upgCost(me,el.dataset.u);el.classList.toggle('off',!c||me.gold<c);}
     if(selT)this.info(false);
   },
   cards(){
-    $('#pBuild .cards').innerHTML=TK.map((k,i)=>`<button class="card" data-b="${k}"><span class="ar">${i+1}</span><canvas data-ic="t:${k}"></canvas><span class="nm">${TOWERS[k].n}</span><span class="cs">${TOWERS[k].lv[0].cost}</span></button>`).join('');
+    $('#pBuild .cards').innerHTML=TK.map((k,i)=>`<button class="card${TOWERS[k].air&&!TOWERS[k].ground?' air':''}" data-b="${k}"><span class="ar">${i+1}</span><canvas data-ic="t:${k}"></canvas><span class="nm">${TOWERS[k].sn}</span><span class="cs">${TOWERS[k].cost}</span></button>`).join('');
     const me=game?game.L[0]:null,lvOf=k=>me?me.ulv[k]:0,stars=(l,all)=>`<span class="stars"><b>${'★'.repeat(l+1)}</b>${all?'☆'.repeat(UPG.length-1-l):''}</span>`;
-    $('#pUpg .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),c=me?upgCost(me,k):C.cost*UPG[1].k;return `<button class="card" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${stars(l,true)}</span></button>`;}).join('');
-    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k];return `<button class="card" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}${C.cnt?' ×'+C.cnt:''}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${lvOf(k)?stars(lvOf(k)-1):''}</span></button>`;}).join('');
+    $('#pUpg .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),c=me?upgCost(me,k):C.cost*UPG[1].k;return `<button class="card${C.air?' air':''}" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${stars(l,true)}</span></button>`;}).join('');
+    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k];return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span>${C.cnt?`<span class="cn">×${C.cnt}</span>`:''}<canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${lvOf(k)?stars(lvOf(k)-1):''}</span></button>`;}).join('');
     this.icons();
   },
   icons(){for(const el of document.querySelectorAll('canvas[data-ic]')){if(!el.offsetParent)continue;const [kd,k,l]=el.dataset.ic.split(':');iconCanvas(el,kd,k,+(l||0));}},
@@ -1090,15 +1257,27 @@ const ui={
     if(inf)this.info(true);else this.icons();
   },
   info(full){
-    const t=selT,L=game.L[0],T=TOWERS[t.key],l=T.lv[t.lv],nx=T.lv[t.lv+1],sv=L.sellValue(t),el=$('#pInfo');
-    if(full||el.dataset.sig!==`${t.id}:${t.lv}:${sv}:${Math.floor(L.gold)>= (nx?nx.cost:1e9)}`){
-      el.dataset.sig=`${t.id}:${t.lv}:${sv}:${Math.floor(L.gold)>=(nx?nx.cost:1e9)}`;
-      const de=v=>v.toLocaleString('de-DE');
-      const st=T.d?`<b>${DMG[T.d].n}</b>, stark gegen <b>${ARMOR[bestVs(T.d)]}</b>, schwach gegen ${ARMOR[worstVs(T.d)]}<br>Schaden <b>${l.dmg}</b>${nx?' → '+nx.dmg:''} · Reichweite <b>${de(l.rng)}</b> · alle <b>${de(l.rate)} s</b>${l.slow?' · bremst '+Math.round(l.slow*100)+' %':''}${l.spl?' · Fläche':''} · Kills <b>${t.kills}</b>`:`Blockt nur den Weg. Günstig, um das Labyrinth zu verlängern.`;
-      el.innerHTML=`<canvas data-ic="t:${t.key}"></canvas><div><h3><span>${T.n}${T.d?' · Stufe '+(t.lv+1):''}</span><button class="ibtn x" id="bClose" aria-label="Schließen">✕</button></h3><div class="st">${st}</div></div>
-      <div class="acts">${T.d?`<button class="btn primary" id="bUp" ${!nx||L.gold<nx.cost?'disabled':''}>${nx?`Ausbauen <span class="g">${nx.cost}</span>`:'Max. Stufe'}</button>`:''}<button class="btn warn" id="bSell">Verkaufen <span class="g">+${sv}</span></button></div>`;
-      iconCanvas(el.querySelector('canvas'),'t',t.key);
+    const t=selT,L=game.L[0],T=TOWERS[t.key],el=$('#pInfo'),s=S(t),cost=upCost(t),sv=L.sellValue(t),can=!!cost&&L.gold>=cost;
+    const sig=`${t.id}:${t.lv}:${t.path}:${sv}:${can}:${t.kills}`;
+    if(!full&&el.dataset.sig===sig)return;
+    el.dataset.sig=sig;
+    const de=v=>(Math.round(v*100)/100).toLocaleString('de-DE');
+    let st,acts='',three=false;
+    if(!T.d)st='Blockt nur den Weg. Günstig, um das Labyrinth zu verlängern.';
+    else{
+      const nx=cost&&t.lv!==PATHLV?tStats(t.key,t.lv+1,t.path):null;
+      const hits=s.air&&s.ground?'Boden + Luft':s.air?'nur Luft':'nur Boden';
+      const ex=[s.multi>1?s.multi+' Ziele':'',s.chain?'springt '+s.chain+'×':'',s.aura?'Frostwelle':'',s.slow?'bremst '+Math.round(s.slow*100)+' %':'',s.spl&&!s.aura?'Fläche':'',s.burn?'Brand':''].filter(Boolean).join(' · ');
+      st=`<b>${DMG[T.d].n}</b> · <b>${hits}</b>${ex?' · '+ex:''}<br>Schaden <b>${s.dmg}</b>${nx?' → '+nx.dmg:''} · Reichw. <b>${de(s.rng)}</b> · <b>${de(s.rate)} s</b>${t.lv===PATHLV?'':` · Kills <b>${t.kills}</b>`}`;
+      if(t.path>=0)st+=`<br>Pfad <b>${T.paths[t.path].n}</b>: ${T.paths[t.path].info}`;
+      if(t.lv===PATHLV){
+        st+='<br>'+T.paths.map(p=>`<b>${p.n}</b>: ${p.info}`).join('<br>');
+        acts=T.paths.map((p,i)=>`<button class="btn primary" data-path="${i}" ${can?'':'disabled'}>${p.n} <span class="g">${cost}</span></button>`).join('');three=true;
+      }else acts=`<button class="btn primary" id="bUp" ${can?'':'disabled'}>${cost?`Ausbauen <span class="g">${cost}</span>`:'Max. Stufe'}</button>`;
     }
+    el.innerHTML=`<canvas data-ic="t:${t.key}"></canvas><div><h3><span>${T.d?`${T.sn} · St. ${t.lv}/${MAXLV}`:T.n}</span><button class="ibtn x" id="bClose" aria-label="Schließen">✕</button></h3><div class="st">${st}</div></div>
+      <div class="acts${three?' three':''}">${acts}<button class="btn warn" id="bSell">Verkaufen <span class="g">+${sv}</span></button></div>`;
+    iconCanvas(el.querySelector('canvas'),'t',t.key);
   },
   end(win,why){
     const me=game.L[0],op=game.L[1];
@@ -1151,8 +1330,8 @@ function saveSet(){DB.set('set',SET);menuSync();}
 function helpTables(){
   const A=Object.keys(ARMOR);
   $('#tMx').innerHTML=`<thead><tr><th>Schaden</th>${A.map(a=>`<th>${ARMOR[a]}</th>`).join('')}</tr></thead><tbody>${Object.keys(DMG).map(d=>`<tr><td><span class="dmgdot" style="background:${DMG[d].c}"></span>${DMG[d].n}</td>${A.map(a=>{const v=MULT[d][a];return `<td class="${v>1.2?'hi':v<.75?'lo':''}">${Math.round(v*100)} %</td>`;}).join('')}</tr>`).join('')}</tbody>`;
-  $('#tTw').innerHTML=`<thead><tr><th>Turm</th><th>Kosten</th><th>Schaden</th><th>Art</th><th>Rolle</th></tr></thead><tbody>${TK.map(k=>{const T=TOWERS[k],l=T.lv[0];return `<tr><td>${T.n}</td><td>${l.cost}</td><td>${l.dmg||'–'}</td><td>${T.d?DMG[T.d].n:'–'}</td><td>${T.role}</td></tr>`;}).join('')}</tbody>`;
-  $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th><th>Aufwerten</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td><td>${C.cost*UPG[1].k} / ${C.cost*UPG[2].k}</td></tr>`;}).join('')}</tbody>`;
+  $('#tTw').innerHTML=`<thead><tr><th>Turm</th><th>Kosten</th><th>Schaden</th><th>Art</th><th>Trifft</th><th>Pfade ab Stufe 10</th></tr></thead><tbody>${TK.map(k=>{const T=TOWERS[k];return `<tr><td>${T.n}</td><td>${T.cost}</td><td>${T.dmg||'–'}</td><td>${T.d?DMG[T.d].n:'–'}</td><td>${!T.d?'–':T.air&&T.ground?'Boden, Luft':T.air?'Luft':'Boden'}</td><td>${T.paths?T.paths.map(p=>p.n).join(' / '):'–'}</td></tr>`;}).join('')}</tbody>`;
+  $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th><th>Aufwerten</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}${C.air?' (Luft)':''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td><td>${C.cost*UPG[1].k} / ${C.cost*UPG[2].k}</td></tr>`;}).join('')}</tbody>`;
 }
 
 /* =====================================================================
@@ -1206,6 +1385,7 @@ $('#pInfo').addEventListener('click',e=>{
   if(!selT||!game)return;const L=game.L[0];
   if(e.target.closest('#bClose'))select(null);
   else if(e.target.closest('#bUp')){const err=L.upgrade(selT);if(err)ui.toast(err,true);ui.info(true);}
+  else if(e.target.closest('[data-path]')){const i=+e.target.closest('[data-path]').dataset.path,err=L.upgrade(selT,i);if(err)ui.toast(err,true);else ui.toast(`Pfad ${TOWERS[selT.key].paths[i].n} gewählt`);ui.info(true);}
   else if(e.target.closest('#bSell')){L.sell(selT);select(null);}
 });
 for(const b of document.querySelectorAll('.tab'))b.addEventListener('click',()=>{selT=null;ui.tab(b.dataset.tab);});
@@ -1234,10 +1414,10 @@ $('#bHelpClose').addEventListener('click',()=>{$('#help').hidden=true;});
 window.addEventListener('keydown',e=>{
   if(!game||game.over||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase();
-  if(k>='1'&&k<='5'){buildSel=TK[+k-1];selT=null;ui.tab('build');ui.hud();}
+  if(k>='1'&&k<='6'){buildSel=TK[+k-1];selT=null;ui.tab('build');ui.hud();}
   else if(k==='escape'){buildSel=null;ghost=null;select(null);}
-  const si='qwertzui'.indexOf(k);if(si>=0){const err=game.send(game.L[0],CK[si]);if(err)ui.toast(err,true);}
-  if(selT&&k==='a'){const err=game.L[0].upgrade(selT);if(err)ui.toast(err,true);ui.info(true);}
+  const si='qwertzuiopü'.indexOf(k);if(si>=0){const err=game.send(game.L[0],CK[si]);if(err)ui.toast(err,true);}
+  if(selT&&k==='a'&&selT.lv!==PATHLV){const err=game.L[0].upgrade(selT);if(err)ui.toast(err,true);ui.info(true);}
   if(selT&&(k==='v'||k==='delete')){game.L[0].sell(selT);select(null);}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!game.over&&game.mode==='ai'){game.paused=true;$('#pause').hidden=false;}});
@@ -1263,7 +1443,7 @@ function boot(data){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layout();ui.icons();});
   requestAnimationFrame(frame);
 }
-window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,snap,applySnap,UPG,N,COLS,ROWS};
+window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,snap,applySnap,UPG,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
 window.claude?.hot?.snapshot?.(()=>({set:SET}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
