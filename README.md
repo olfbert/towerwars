@@ -42,7 +42,15 @@ Browser-Spiel nach dem Prinzip der Warcraft-3-Custom-Maps „Line Tower Wars“ 
 
 ## Modi
 
-- **Gegen die KI** in drei Stufen. Die KI baut ein Schlangen-Labyrinth, wählt Türme passend zu deinen Einheiten und schickt Einheiten gegen deine Schwächen.
+- **Gegen die KI** in fünf Stufen. Die KI baut ein Schlangen-Labyrinth, wählt Türme passend zu deinen Einheiten, schickt Einheiten gegen deine Schwächen und entwickelt ihre Lieblingseinheiten.
+
+  | Stufe | Besonderheit |
+  |---|---|
+  | Leicht | kein Labyrinth, keine Einheiten-Upgrades |
+  | Mittel | einfaches Labyrinth, gelegentliche Upgrades |
+  | Schwer | langes Labyrinth, gezielte Konter und Evolutionen |
+  | Experte | Einheiten starten 1 Stufe höher, +10 % Income |
+  | Albtraum | Einheiten starten 2 Stufen höher, +20 % Income, sehr schnell |
 - **PvP per Raumcode** über PeerJS (WebRTC). Funktioniert über GitHub Pages, nicht in der Claude-Vorschau.
 
 ## Steuerung

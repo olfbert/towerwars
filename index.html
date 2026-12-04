@@ -161,8 +161,8 @@ body.ingame #panel{display:block}
 .mtitle p{margin:6px 0 0;font-size:15px}
 .sheet{align-self:center;width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px;max-height:62%;overflow:auto}
 .sheet h3{margin:0 0 6px;font:700 15px/1.2 var(--ui);color:var(--mute)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border-radius:12px;background:#1f1c19;border:1px solid var(--line);margin-bottom:8px}
-.seg button{height:38px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;cursor:pointer}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px;border-radius:12px;background:#1f1c19;border:1px solid var(--line);margin-bottom:8px}
+.seg button{height:38px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:13px;padding:0 1px;cursor:pointer}
 .seg button.on{background:var(--panel2);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
 .rowj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .join{display:flex;gap:6px}
@@ -206,7 +206,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
   <div class="sheet">
     <div>
       <h3>Gegen die KI</h3>
-      <div class="seg" id="diffSeg"><button data-v="leicht">Leicht</button><button data-v="mittel">Mittel</button><button data-v="schwer">Schwer</button></div>
+      <div class="seg" id="diffSeg"><button data-v="leicht">Leicht</button><button data-v="mittel">Mittel</button><button data-v="schwer">Schwer</button><button data-v="experte">Experte</button><button data-v="albtraum">Albtraum</button></div>
       <p class="rec" id="rec">Noch keine Partie gegen diese Stufe.</p>
       <button class="btn primary" id="bPlayAI" style="width:100%">Spiel starten</button>
     </div>
@@ -221,7 +221,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <summary>Regeln einstellen</summary>
       <label class="tg">Neutrale Wellen alle 35 s<input type="checkbox" id="oWaves"></label>
       <label class="tg">Angreifer bekommt Leben bei Durchbruch<input type="checkbox" id="oSteal"></label>
-      <label class="tg">Startleben<select id="oLives"><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
+      <label class="tg">Startleben<select id="oStartLives"><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></label>
     </details>
     <button class="linkb" id="bHelp">Anleitung und Konter-Tabelle</button>
   </div>
@@ -661,13 +661,24 @@ class Lane{
    nach eingehender Rüstung und schickt Einheiten gegen deine Schwächen
    ===================================================================== */
 const AIP={
-  leicht:{think:1.7,share:.28,counter:false,noise:.6,plan:[],burst:1,upg:.2,uup:0},
-  mittel:{think:.9,share:.4,counter:true,noise:.25,plan:[4,8,12,16],burst:2,upg:.35,uup:.3},
-  schwer:{think:.45,share:.48,counter:true,noise:.08,plan:[3,6,9,12,15,18],burst:3,upg:.45,uup:.5}
+  // think = Sekunden zwischen Entscheidungen, share = Anteil Gold fürs Senden, uup/uThr = Einheiten-Upgrades (Chance, ab a+b·Stufe Sendungen),
+  // uShare = höchstens dieser Anteil des Angriffsgolds geht in Upgrades, free = Gratis-Stufen auf jede gesendete Einheit,
+  // inc = Income-Bonus, gold = Startgold-Bonus
+  leicht:{n:'Leicht',think:1.7,share:.28,counter:false,noise:.6,plan:[],burst:1,upg:.2,uup:0,uThr:[9,9],uShare:0,free:0,inc:0,gold:0,
+    desc:'Baut kein Labyrinth und wertet keine Einheiten auf.'},
+  mittel:{n:'Mittel',think:.9,share:.4,counter:true,noise:.25,plan:[4,8,12,16],burst:2,upg:.35,uup:.45,uThr:[4,3],uShare:.25,free:0,inc:0,gold:0,
+    desc:'Baut ein einfaches Labyrinth und wertet ab und zu Einheiten auf.'},
+  schwer:{n:'Schwer',think:.45,share:.48,counter:true,noise:.08,plan:[3,6,9,12,15,18],burst:3,upg:.45,uup:.65,uThr:[3,2],uShare:.32,free:0,inc:0,gold:0,
+    desc:'Langes Labyrinth, kontert gezielt, entwickelt Lieblingseinheiten.'},
+  experte:{n:'Experte',think:.32,share:.52,counter:true,noise:.04,plan:[3,6,9,12,15,18],burst:3,upg:.55,uup:.8,uThr:[2,2],uShare:.32,free:1,inc:.1,gold:20,
+    desc:'Seine Einheiten starten 1 Stufe höher, dazu 10 % mehr Income.'},
+  albtraum:{n:'Albtraum',think:.22,share:.55,counter:true,noise:.02,plan:[3,6,9,12,15,18],burst:4,upg:.6,uup:.9,uThr:[2,1],uShare:.32,free:2,inc:.2,gold:40,
+    desc:'Einheiten starten 2 Stufen höher, 20 % mehr Income, blitzschnell.'}
 };
 class AI{
   constructor(g,side,diff){
-    this.g=g;this.L=g.L[side];this.E=g.L[1-side];this.p=AIP[diff];this.tt=1.2+Math.random();this.pick=null;
+    this.g=g;this.L=g.L[side];this.E=g.L[1-side];this.p=AIP[diff]||AIP.mittel;this.tt=1.2+Math.random();this.pick=null;
+    this.L.incBonus=this.p.inc;this.L.freeLv=this.p.free;this.L.gold+=this.p.gold;
     // Bauplan: waagerechte Sperren mit abwechselnder Lücke links/rechts = Schlangenlabyrinth
     this.rows=this.p.plan.slice();this.open={};this.rows.forEach((r,k)=>{this.open[r]=k%2?0:COLS-1;});
   }
@@ -701,7 +712,10 @@ class AI{
   offense(){
     const L=this.L;if(!this.pick)this.pick=this.pickCreep();
     // Eine Art, die schon oft geschickt wurde, aufwerten – dafür gezielt sparen
-    if(!this.upPlan&&this.p.uup){const k=this.pick,l=L.ulv[k];if(upgCost(L,k)&&L.sentBy[k]>=4+3*l&&Math.random()<this.p.uup)this.upPlan=k;}
+    if(!this.upPlan&&this.p.uup&&L.st.unitGold<(L.st.sentGold+L.st.unitGold)*this.p.uShare){ // Lieblingseinheit (am meisten geschickt) gezielt hochziehen
+      let k=null,mx=-1;for(const c of CK)if(upgCost(L,c)&&L.sentBy[c]>mx){mx=L.sentBy[c];k=c;}
+      if(k){const l=L.ulv[k];if(L.sentBy[k]>=this.p.uThr[0]+this.p.uThr[1]*l&&Math.random()<this.p.uup)this.upPlan=k;}
+    }
     if(this.upPlan){const uc=upgCost(L,this.upPlan);if(!uc)this.upPlan=null;else{if(L.gold<uc)return false;this.g.upgradeUnit(L,this.upPlan);this.upPlan=null;return true;}}
     const C=CREEPS[this.pick],n=Math.max(1,Math.min(6,Math.floor(L.inc/(C.cost*.8))));
     if(L.gold<C.cost*n)return false;
@@ -723,7 +737,7 @@ class AI{
     let best=aff[0],bv=-1;
     for(const k of aff){
       const C=CREEPS[k],D=C.air?A:G;let e=0;for(const d in D)e+=D[d]*MULT[d][C.a];
-      const U=uStats(k,L.ulv[k]);let v=(C.hp*U.hp*U.cnt/Math.max(.3,1-U.dr)/(1-U.dodge)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
+      const U=uStats(k,Math.min(ULV-1,L.ulv[k]+(L.freeLv||0)));let v=(C.hp*U.hp*U.cnt/Math.max(.3,1-U.dr)/(1-U.dodge)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
       if(C.air)v*=lenRatio;
       if(v>bv){bv=v;best=k;}
     }
@@ -834,14 +848,14 @@ class Game{
     this.L=[new Lane(this,0,'Du'),new Lane(this,1,mode==='pvp'?'Gegner':'KI')];
     this.incT=CFG.incEvery;this.waveN=0;this.waveT=CFG.waveFirst;this.snapT=0;this.ai=[];
     if(mode==='ai')this.ai.push(new AI(this,1,opts.diff));
-    if(mode==='demo'){this.ai.push(new AI(this,0,'mittel'),new AI(this,1,'schwer'));this.L[0].name='KI Blau';this.L[1].name='KI Rot';}
+    if(mode==='demo'){this.ai.push(new AI(this,0,'schwer'),new AI(this,1,'experte'));this.L[0].name='KI Blau';this.L[1].name='KI Rot';}
     if(mode==='pvp')this.L[1].remote=true;
   }
   step(dt){
     if(this.startIn>0){this.startIn-=dt;return;}
     this.t+=dt;
     this.incT-=dt;
-    if(this.incT<=0){this.incT+=CFG.incEvery;for(const l of this.L)if(!l.remote)l.gold+=l.inc;if(this.mode!=='demo')ui.paid();}
+    if(this.incT<=0){this.incT+=CFG.incEvery;for(const l of this.L)if(!l.remote)l.gold+=Math.round(l.inc*(1+(l.incBonus||0)));if(this.mode!=='demo')ui.paid();}
     if(this.opts.waves){
       this.waveT-=dt;
       if(this.waveT<=0){
@@ -863,7 +877,7 @@ class Game{
   send(lane,key){
     if(this.startIn>0)return 'Gleich geht es los';
     const C=CREEPS[key];if(lane.gold<C.cost)return 'Zu wenig Gold';
-    const lv=lane.ulv[key];
+    const lv=Math.min(ULV-1,lane.ulv[key]+(lane.freeLv||0));
     lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=uStats(key,lv).cnt;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
     const o=this.L[1-lane.side];
     if(o.remote)net.send({t:'send',k:key,lv});else o.enqueue(key,{sender:lane.side,lv});
@@ -1282,7 +1296,7 @@ const ui={
     if(!game)return;const me=game.L[0],op=game.L[1];
     setTxt($('#hLives'),Math.max(0,me.lives));setTxt($('#hGold'),Math.floor(me.gold));setTxt($('#hInc'),'+'+me.inc);
     $('#hIncBar').style.width=(100-game.incT/CFG.incEvery*100).toFixed(1)+'%';
-    setTxt($('#oLives'),Math.max(0,op.lives));setTxt($('#oInc'),'+'+op.inc);
+    setTxt($('#oLives'),Math.max(0,op.lives));setTxt($('#oInc'),'+'+Math.round(op.inc*(1+(op.incBonus||0))));
     if(game.opts.waves){setTxt($('#hWaveL'),'Welle '+(game.waveN+1)+' in');setTxt($('#hWaveT'),fmtT(game.waveT+Math.max(0,game.startIn)));}
     else{setTxt($('#hWaveL'),'Spielzeit');setTxt($('#hWaveT'),fmtT(game.t));}
     for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].cost);el.classList.toggle('on',buildSel===k);}
@@ -1363,7 +1377,7 @@ function startGame(mode,o){
   view=0;buildSel=null;selT=null;ghost=null;
   $('#menu').hidden=true;$('#end').hidden=true;$('#pause').hidden=true;
   document.body.classList.add('ingame');
-  $('#hOppName').textContent=mode==='pvp'?'Gegner':'KI '+SET.diff[0].toUpperCase()+SET.diff.slice(1);
+  $('#hOppName').textContent=mode==='pvp'?'Gegner':'KI '+(AIP[SET.diff]||AIP.mittel).n;
   $('#bSpeed').hidden=mode==='pvp';$('#bSpeed').textContent='1×';
   layout();ui.cards();ui.tab('build');ui.hud();
 }
@@ -1376,8 +1390,9 @@ function toMenu(){
 function newDemo(){demo=new Game('demo',{diff:'mittel',waves:true,steal:true,lives:30});demo.speed=1.6;layout();}
 function menuSync(){
   for(const b of document.querySelectorAll('#diffSeg button'))b.classList.toggle('on',b.dataset.v===SET.diff);
-  $('#oWaves').checked=SET.waves;$('#oSteal').checked=SET.steal;$('#oLives').value=String(SET.lives);
-  const r=REC[SET.diff];$('#rec').textContent=r?`Bilanz gegen ${SET.diff}: ${r.w} ${r.w===1?'Sieg':'Siege'}, ${r.l} ${r.l===1?'Niederlage':'Niederlagen'}`:'Noch keine Partie gegen diese Stufe.';
+  $('#oWaves').checked=SET.waves;$('#oSteal').checked=SET.steal;$('#oStartLives').value=String(SET.lives);
+  if(!AIP[SET.diff])SET.diff='mittel';
+  const r=REC[SET.diff];$('#rec').textContent=AIP[SET.diff].desc+' '+(r?`Bilanz: ${r.w} ${r.w===1?'Sieg':'Siege'}, ${r.l} ${r.l===1?'Niederlage':'Niederlagen'}.`:'Noch keine Partie gegen diese Stufe.');
 }
 function saveSet(){DB.set('set',SET);menuSync();}
 function helpTables(){
@@ -1456,7 +1471,7 @@ $('#bToMenu').addEventListener('click',toMenu);
 $('#diffSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.diff=b.dataset.v;saveSet();});
 $('#oWaves').addEventListener('change',e=>{SET.waves=e.target.checked;saveSet();});
 $('#oSteal').addEventListener('change',e=>{SET.steal=e.target.checked;saveSet();});
-$('#oLives').addEventListener('change',e=>{SET.lives=+e.target.value;saveSet();});
+$('#oStartLives').addEventListener('change',e=>{SET.lives=+e.target.value;saveSet();});
 $('#bPlayAI').addEventListener('click',()=>startGame('ai'));
 $('#bHost').addEventListener('click',()=>{lobby.open('Raum erstellen');lobby.status('Verbinde mit dem Vermittlungsdienst …');net.create();});
 $('#bJoin').addEventListener('click',()=>{const c=$('#iCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){ui.toast('Der Code hat 4 Zeichen',true);return;}lobby.open('Raum beitreten');lobby.status('Verbinde …');net.join(c);});
