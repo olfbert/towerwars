@@ -20,7 +20,23 @@ Browser-Spiel nach dem Prinzip der Warcraft-3-Custom-Maps „Line Tower Wars“ 
   | Balliste | Luft (+50 %) | Flak: Fläche gegen Flieger | Harpune: auch Boden |
 
 - **Luft:** Krähen, Greif und Drache fliegen geradeaus über das Labyrinth zur Burg.
-- **Aufwerten:** Jede Einheitenart lässt sich auf Stufe 2 (+50 % Leben) und Stufe 3 (+120 % Leben) bringen, beide etwas schneller. Gilt für alle danach geschickten Einheiten dieser Art, auch im PvP.
+- **Aufwerten:** Jede Einheitenart geht bis Stufe 10 (je Stufe +22 % Leben, etwas schneller). Auf Stufe 5 und 10 entwickelt sie sich weiter:
+
+  | Einheit | Stufe 5 | Stufe 10 |
+  |---|---|---|
+  | Wichtel | Kobold: +15 % Tempo | Dämon: zerfällt beim Tod in 2 Wichtel |
+  | Söldner | Veteran: −15 % Schaden | Champion: −30 % Schaden |
+  | Flitzer | Renner: Sprint nach Treffern | Blitz: Sprint, weicht 25 % aus |
+  | Krähen | Raben: 4 pro Sendung | Geier: 5 pro Sendung, weichen 20 % aus |
+  | Schwarm | Wespen: 8 pro Sendung | Brut: 10 pro Sendung, heilen sich |
+  | Golem | Erzgolem: heilt sich | Titan: heilt sich, nicht zu bremsen |
+  | Heiler | Druide: heilt 8 %/s | Orakel: heilt 12 %/s, großer Umkreis |
+  | Greif | Roch: +15 % Tempo | Phönix: schnell, weicht 25 % aus |
+  | Ritter | Paladin: Schutzaura 15 % | Templer: Schutzaura 25 %, gepanzert |
+  | Drache | Lindwurm: heilt sich | Urdrache: heilt sich, kostet 3 Leben |
+  | Koloss | Behemoth: kostet 4 Leben | Gigant: kostet 5 Leben, nicht zu bremsen |
+
+  Gilt für alle danach geschickten Einheiten dieser Art, auch im PvP.
 - **Konter:** 4 Schadensarten (Stich, Normal, Magie, Belagerung) gegen 4 Rüstungsarten (Leicht, Mittel, Schwer, Befestigt).
 - **Leben:** Kommt eine Einheit durch, verliert der Verteidiger Leben. Optional bekommt der Absender eins dazu.
 

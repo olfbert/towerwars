@@ -98,8 +98,9 @@ body.ingame #panel{display:block}
 #pSend .nm,#pUpg .nm{font-size:11px;letter-spacing:-.01em}
 .card .cn{position:absolute;top:3px;left:4px;font-size:10px;color:var(--mute)}
 #pInfo h3 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .stars{margin-left:4px;color:#7d7466;letter-spacing:1px;font-size:11px}
-.card .stars b{color:var(--gold);font-weight:inherit}
+.card .lvl{display:inline-block;margin-left:3px;padding:0 4px;border-radius:5px;background:#e7e2d8;color:#1b1916;font-size:10px;line-height:14px;vertical-align:1px}
+.card .cs .ev{color:#1b1916;background:var(--gold);border-radius:5px;padding:0 4px;margin-left:3px;font-size:10px;font-style:normal}
+.card.evo{border-color:#a8873a}
 .card .cs.max{color:var(--mute)}
 .card .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .card .cs{font-size:12px;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -190,6 +191,8 @@ details.opts summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px
 table.mx{border-collapse:collapse;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
 table.mx th,table.mx td{padding:6px 6px;border-bottom:1px solid rgba(255,255,255,.07);text-align:right;white-space:nowrap}
 table.mx th:first-child,table.mx td:first-child{text-align:left}
+table.mx.evo td{text-align:left;white-space:normal;min-width:9em;vertical-align:top;line-height:1.35}
+table.mx.evo th{text-align:left}
 table.mx thead th{color:var(--mute);font-weight:600}
 .hi{color:#a7f08f}.lo{color:#ff9d93}
 .dmgdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -268,7 +271,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <li><b>Konter:</b> Schadensart gegen Rüstungsart entscheidet. Die Tabelle zeigt den Faktor.</li>
       <li><b>Türme ausbauen:</b> Jeder Turm geht bis Stufe 15. Auf Stufe 10 wählst du einen von zwei Pfaden mit Sonderfähigkeit, zum Beispiel Mehrfachschuss, Kettenblitz, Brand oder Frostwelle. Die Zahl am Turm zeigt die Stufe.</li>
       <li><b>Luft:</b> Krähen, Greif und Drache fliegen geradeaus über das Labyrinth zur Burg. Nur Pfeilturm, Magieturm und Balliste treffen sie, der Frostturm mit dem Pfad Eiszeit auch. Die Balliste macht gegen Flieger 50 % mehr Schaden.</li>
-      <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker. Stufe 2 hat 50 % mehr Leben, Stufe 3 120 % mehr, beide laufen etwas schneller. Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
+      <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker, bis Stufe 10: je Stufe 22 % mehr Leben und etwas mehr Tempo. Auf Stufe 5 und 10 entwickelt sie sich weiter, mit neuem Namen, neuem Aussehen und einer Fähigkeit (Tabelle unten). Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
       <li><b>Fehlkauf:</b> Ein Turm, der jünger als 5 Sekunden und nicht ausgebaut ist, wird voll erstattet. Sonst gibt es 75 %.</li>
     </ol>
     <h3>Schaden gegen Rüstung</h3>
@@ -277,6 +280,8 @@ table.mx thead th{color:var(--mute);font-weight:600}
     <div class="scroll"><table class="mx" id="tTw"></table></div>
     <h3>Einheiten zum Senden</h3>
     <div class="scroll"><table class="mx" id="tCr"></table></div>
+    <h3>Evolutionen beim Aufwerten</h3>
+    <div class="scroll"><table class="mx evo" id="tEvo"></table></div>
     <div style="margin-top:16px"><button class="btn primary" id="bHelpClose" style="width:100%">Schließen</button></div>
   </div>
 </section>
@@ -287,7 +292,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
 /* =====================================================================
    KONFIGURATION – alle Spielwerte an einer Stelle
    ===================================================================== */
-const VERSION='ltw-0.3';
+const VERSION='ltw-0.4';
 const COLS=11, ROWS=21, N=COLS*ROWS, GOAL=ROWS-1, MIDC=5;
 const idx=(c,r)=>r*COLS+c;
 const SPAWN=idx(MIDC,0);
@@ -333,24 +338,47 @@ function tStats(key,lv,path){
 const S=t=>{const k=t.key+'|'+t.lv+'|'+t.path;if(t.sk!==k){t.sk=k;t.S=tStats(t.key,t.lv,t.path);}return t.S;};
 function upCost(t){const T=TOWERS[t.key];return(!T.d||t.lv>=MAXLV)?0:Math.round(T.cost*.8*GROW.cost**(t.lv-1));}
 // Einheiten: air = fliegt geradeaus übers Labyrinth, nur Türme mit Luftangriff treffen
+// Einheiten: air = fliegt geradeaus übers Labyrinth, nur Türme mit Luftangriff treffen.
+// evo = Entwicklung auf Stufe 5 und 10: neuer Name, neue Farbe, Fähigkeit (fx: sp multipliziert, alles andere wird gesetzt)
 const CREEPS={
-  imp:{n:'Wichtel',a:'L',hp:70,sp:1.7,cost:5,inc:1,b:1,sz:.25,col:'#9fe06a'},
-  soldier:{n:'Söldner',a:'M',hp:170,sp:1.25,cost:10,inc:2,b:2,sz:.3,col:'#e0b48a'},
-  runner:{n:'Flitzer',a:'M',hp:115,sp:2.5,cost:14,inc:2,b:2,sz:.25,col:'#ffd94a'},
-  crow:{n:'Krähen',a:'L',hp:45,sp:1.6,cost:15,inc:3,b:1,sz:.2,col:'#5b5670',cnt:3,air:true},
-  swarm:{n:'Schwarm',a:'L',hp:55,sp:1.9,cost:22,inc:4,b:1,sz:.19,col:'#78e3cb',cnt:6},
-  golem:{n:'Golem',a:'H',hp:480,sp:.85,cost:25,inc:5,b:4,sz:.36,col:'#a3927c'},
-  shaman:{n:'Heiler',a:'M',hp:240,sp:1.05,cost:28,inc:5,b:3,sz:.29,col:'#5fd38a',heal:.05},
-  griffin:{n:'Greif',a:'M',hp:380,sp:1.1,cost:32,inc:6,b:5,sz:.32,col:'#d9a441',air:true},
-  knight:{n:'Ritter',a:'F',hp:640,sp:.8,cost:35,inc:6,b:5,sz:.35,col:'#d3d9e4'},
-  dragon:{n:'Drache',a:'H',hp:2000,sp:.65,cost:85,inc:14,b:14,sz:.42,col:'#c8463b',air:true,lives:2},
-  colossus:{n:'Koloss',a:'H',hp:2600,sp:.6,cost:90,inc:15,b:15,sz:.46,col:'#ff7b5c',lives:3}
+  imp:{n:'Wichtel',a:'L',hp:70,sp:1.7,cost:5,inc:1,b:1,sz:.25,col:'#9fe06a',
+    evo:[{n:'Kobold',col:'#6fcf3a',info:'+15 % Tempo',fx:{sp:1.15}},{n:'Dämon',col:'#e0583a',info:'zerfällt beim Tod in 2 Wichtel',fx:{sp:1.1,split:2}}]},
+  soldier:{n:'Söldner',a:'M',hp:170,sp:1.25,cost:10,inc:2,b:2,sz:.3,col:'#e0b48a',
+    evo:[{n:'Veteran',col:'#c98f5a',info:'nimmt 15 % weniger Schaden',fx:{dr:.15}},{n:'Champion',col:'#a8693a',info:'nimmt 30 % weniger Schaden',fx:{dr:.3}}]},
+  runner:{n:'Flitzer',a:'M',hp:115,sp:2.5,cost:14,inc:2,b:2,sz:.25,col:'#ffd94a',
+    evo:[{n:'Renner',col:'#ffb81f',info:'sprintet nach jedem Treffer',fx:{boost:.5}},{n:'Blitz',col:'#9fe8ff',info:'Sprint, weicht 25 % der Geschosse aus',fx:{boost:.6,dodge:.25}}]},
+  crow:{n:'Krähen',a:'L',hp:45,sp:1.6,cost:15,inc:3,b:1,sz:.2,col:'#5b5670',cnt:3,air:true,
+    evo:[{n:'Raben',col:'#3c3850',info:'4 pro Sendung',fx:{cnt:4}},{n:'Geier',col:'#4b6aa8',info:'5 pro Sendung, weichen 20 % aus',fx:{cnt:5,dodge:.2}}]},
+  swarm:{n:'Schwarm',a:'L',hp:55,sp:1.9,cost:22,inc:4,b:1,sz:.19,col:'#78e3cb',cnt:6,
+    evo:[{n:'Wespen',col:'#e8c84a',info:'8 pro Sendung',fx:{cnt:8}},{n:'Brut',col:'#a06ae8',info:'10 pro Sendung, heilen sich 3 %/s',fx:{cnt:10,regen:.03}}]},
+  golem:{n:'Golem',a:'H',hp:480,sp:.85,cost:25,inc:5,b:4,sz:.36,col:'#a3927c',
+    evo:[{n:'Erzgolem',col:'#8a8072',info:'heilt sich 1 %/s',fx:{regen:.01}},{n:'Titan',col:'#6d7385',info:'heilt sich 2,5 %/s, nicht zu bremsen',fx:{regen:.025,slowImm:true}}]},
+  shaman:{n:'Heiler',a:'M',hp:240,sp:1.05,cost:28,inc:5,b:3,sz:.29,col:'#5fd38a',heal:.05,
+    evo:[{n:'Druide',col:'#3fbf6f',info:'heilt 8 %/s im Umkreis',fx:{heal:.08,healR:2}},{n:'Orakel',col:'#2aa3a0',info:'heilt 12 %/s im großen Umkreis',fx:{heal:.12,healR:2.5}}]},
+  griffin:{n:'Greif',a:'M',hp:380,sp:1.1,cost:32,inc:6,b:5,sz:.32,col:'#d9a441',air:true,
+    evo:[{n:'Roch',col:'#e6b85e',info:'+15 % Tempo',fx:{sp:1.15}},{n:'Phönix',col:'#eef0f4',info:'schnell, weicht 25 % aus',fx:{sp:1.1,dodge:.25}}]},
+  knight:{n:'Ritter',a:'F',hp:640,sp:.8,cost:35,inc:6,b:5,sz:.35,col:'#d3d9e4',
+    evo:[{n:'Paladin',col:'#eef2fa',info:'Nachbarn nehmen 15 % weniger Schaden',fx:{aura:.15}},{n:'Templer',col:'#ffe08a',info:'Schutzaura 25 %, selbst 10 % gepanzert',fx:{aura:.25,dr:.1}}]},
+  dragon:{n:'Drache',a:'H',hp:2000,sp:.65,cost:85,inc:14,b:14,sz:.42,col:'#c8463b',air:true,lives:2,
+    evo:[{n:'Lindwurm',col:'#e2622b',info:'heilt sich 1,5 %/s',fx:{regen:.015}},{n:'Urdrache',col:'#6a3a8e',info:'heilt sich 2,5 %/s, kostet 3 Leben',fx:{regen:.025,lives:3}}]},
+  colossus:{n:'Koloss',a:'H',hp:2600,sp:.6,cost:90,inc:15,b:15,sz:.46,col:'#ff7b5c',lives:3,
+    evo:[{n:'Behemoth',col:'#e0603f',info:'kostet 4 Leben',fx:{lives:4}},{n:'Gigant',col:'#8a3434',info:'kostet 5 Leben, nicht zu bremsen',fx:{lives:5,slowImm:true}}]}
 };
 const CK=Object.keys(CREEPS);
 // Einheiten-Upgrades: gelten dauerhaft für alle Einheiten dieser Art, die danach geschickt werden.
 // hp/sp/b = Faktor auf Leben, Tempo, Kopfgeld; k = Preis als Vielfaches der Sendekosten
-const UPG=[{hp:1,sp:1,b:1,k:0},{hp:1.5,sp:1.06,b:1.5,k:4},{hp:2.2,sp:1.12,b:2,k:10}];
-const upgCost=(lane,key)=>{const l=lane.ulv[key];return l>=UPG.length-1?0:CREEPS[key].cost*UPG[l+1].k;};
+// Einheiten-Stufen: lv 0…9 = Stufe 1…10. Evolution auf Stufe 5 (lv 4) und 10 (lv 9).
+// Je Stufe +22 % Leben, +1,5 % Tempo, +15 % Kopfgeld; Evolution gibt zusätzlich Leben.
+const ULV=10,EVO_LV=[4,9];
+const evoOf=lv=>lv>=EVO_LV[1]?2:lv>=EVO_LV[0]?1:0;
+function uStats(key,lv){
+  const C=CREEPS[key],e=evoOf(lv);
+  const s={n:e?C.evo[e-1].n:C.n,col:e?C.evo[e-1].col:C.col,evo:e,hp:1.22**lv*(e===2?1.3:e===1?1.15:1),sp:1+.015*lv,b:1.15**lv,
+    cnt:C.cnt||1,lives:C.lives||1,heal:C.heal||0,healR:1.6,dr:0,dodge:0,regen:0,slowImm:false,split:0,aura:0,boost:0};
+  for(let i=0;i<e;i++){const f=C.evo[i].fx;for(const k in f){if(k==='sp')s.sp*=f.sp;else s[k]=f[k];}}
+  return s;
+}
+const upgCost=(lane,key)=>{const l=lane.ulv[key];if(l>=ULV-1)return 0;const k=2.5*1.28**l*(EVO_LV.includes(l+1)?1.5:1);return Math.round(CREEPS[key].cost*k);};
 function waveDef(n){
   const cyc=['imp','soldier','runner','crow','golem','knight','shaman','griffin'];
   let k=cyc[(n-1)%cyc.length], cnt=3+Math.floor(n*.5);
@@ -412,11 +440,12 @@ const cx=i=>i%COLS+.5, cy=i=>((i/COLS)|0)+.5;
    BAHN – eine Lane = ein Spieler (Gold, Income, Leben, Türme, Creeps)
    ===================================================================== */
 let UID=1;
+const slowIt=(k,sl,st)=>{if(k.slowImm)return;k.slow=Math.max(k.slow,sl);k.slowT=Math.max(k.slowT,st);};
 class Lane{
   constructor(g,side,name){
     this.g=g;this.side=side;this.name=name;this.remote=false;this.time=0;
     this.bl=new Uint8Array(N);this.tAt=new Array(N).fill(null);
-    this.towers=[];this.creeps=[];this.shots=[];this.fx=[];this.queue=[];this.qT=0;
+    this.towers=[];this.creeps=[];this.shots=[];this.fx=[];this.queue=[];this.splits=[];this.qT=0;
     this.f=new Float64Array(N);this.tmp=new Float64Array(N);computeField(this.bl,this.f);
     this.tVer=0;this.path=[];this.updatePath();
     this.gold=CFG.startGold;this.inc=CFG.startInc;this.lives=g.opts.lives;
@@ -486,19 +515,22 @@ class Lane{
     for(const k of this.creeps){if(!k.air&&!this.stepOk(k.cell,k.tc)){const ci=cellOf(k.x,k.y);k.cell=ci;k.tc=ci;}}
   }
   enqueue(key,o={}){
-    const C=CREEPS[key],n=C.cnt||1;
+    const n=uStats(key,o.lv??0).cnt;
     for(let j=0;j<n;j++)this.queue.push({key,sender:o.sender??-1,hm:o.hm??1,lv:o.lv??0});
   }
   spawn(q){
-    const C=CREEPS[q.key],U=UPG[q.lv],col=GATE[(Math.random()*GATE.length)|0],i=idx(col,0),hp=Math.round(C.hp*q.hm*U.hp);
+    const C=CREEPS[q.key],U=uStats(q.key,q.lv),col=GATE[(Math.random()*GATE.length)|0],i=idx(col,0),hp=Math.round(C.hp*q.hm*U.hp);
     this.creeps.push({id:UID++,key:q.key,lv:q.lv,a:C.a,air:!!C.air,gx:MIDC+.5+(Math.random()-.5)*1.2,x:col+.5,y:.5,cell:i,tc:i,hp,mhp:hp,sp:C.sp*U.sp,sz:C.sz,slow:0,slowT:0,sender:q.sender,
-      ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,ang:Math.PI/2,hit:0,ht:0,pend:0,burn:0,burnT:0,born:this.time,dead:false});
+      ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,ang:Math.PI/2,hit:0,ht:0,pend:0,burn:0,burnT:0,born:this.time,dead:false,
+      col:U.col,evo:U.evo,lives:U.lives,bounty:Math.round(C.b*U.b),dr:U.dr,dodge:U.dodge,regen:U.regen,slowImm:U.slowImm,split:U.split,aura:U.aura,auraDr:0,heal:U.heal,healR:U.healR,boost:U.boost,boostT:0});
+    if(q.x!=null){const k=this.creeps[this.creeps.length-1];k.x=q.x;k.y=q.y;k.cell=q.cell;k.tc=q.tc;}
     if(C.air)this.airMem+=hp/100;else this.armor[C.a]+=hp/100;
   }
   prog(k){return k.air?Math.hypot(k.gx-k.x,GOAL+.5-k.y):this.f[k.tc]+Math.hypot(k.x-cx(k.tc),k.y-cy(k.tc));}
   move(k,dt){
     if(k.slowT>0){k.slowT-=dt;if(k.slowT<=0)k.slow=0;}
-    let step=k.sp*(1-k.slow)*dt,guard=0;
+    if(k.boostT>0)k.boostT-=dt;
+    let step=k.sp*(1-k.slow)*(k.boostT>0?1+k.boost:1)*dt,guard=0;
     if(k.air){ // Flieger: geradeaus zum Burgtor
       const dx=k.gx-k.x,dy=GOAL+.5-k.y,d=Math.hypot(dx,dy);
       if(d<=step)return true;
@@ -516,25 +548,26 @@ class Lane{
     return false;
   }
   leak(k){
-    const n=CREEPS[k.key].lives||1;
+    const n=k.lives||1;
     this.lives-=n;this.st.leaks+=n;this.lastLeak=this.time;if(k.air)this.lastAirLeak=this.time;
     this.fx.push({k:'leak',x:k.x,y:k.y,t:0,life:.7});
     this.g.onLeak(this,k,n);
   }
   damage(k,dmg,d,from,ab,dot){
     if(k.dead)return;
-    k.hp-=dmg*MULT[d][k.a]*(k.air&&ab?ab:1);if(!dot)k.hit=.1;
+    k.hp-=dmg*MULT[d][k.a]*(k.air&&ab?ab:1)*Math.max(.3,1-k.dr-k.auraDr);if(!dot){k.hit=.1;if(k.boost)k.boostT=1.2;}
     if(k.hp<=0){
       k.dead=true;const C=CREEPS[k.key];
-      const b=Math.round(C.b*UPG[k.lv||0].b);
+      const b=k.bounty;
+      if(k.split&&!k.air)this.splits.push({n:k.split,x:k.x,y:k.y,cell:k.cell,tc:k.tc,sender:k.sender});
       this.gold+=b;this.st.kills++;if(from)from.kills++;
-      this.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:C.col,r:C.sz,t:0,life:.5});
+      this.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:k.col,r:C.sz,t:0,life:.5});
       this.fx.push({k:'txt',x:k.x,y:k.y-.2,s:'+'+b,t:0,life:.8});
     }
   }
   fire(t,k,s){
     const T=TOWERS[t.key];
-    const exp=s.spl?0:s.dmg*MULT[T.d][k.a]*(k.air?s.ab:1);k.pend+=exp; // erwarteter Schaden: verhindert Overkill
+    const exp=s.spl?0:s.dmg*MULT[T.d][k.a]*(k.air?s.ab:1)*Math.max(.3,1-k.dr-k.auraDr)*(1-k.dodge);k.pend+=exp; // erwarteter Schaden: verhindert Overkill
     this.shots.push({x:t.x+Math.cos(t.ang)*.25,y:t.y+Math.sin(t.ang)*.25,tk:k,tx:k.x,ty:k.y,sp:T.ps,d:T.d,dmg:s.dmg,spl:s.spl,slow:s.slow,st:s.st,burn:s.burn,chain:s.chain,ab:s.ab,
       air:s.air,ground:s.ground,key:t.key,path:t.path,from:t,a:t.ang,exp});
   }
@@ -544,14 +577,15 @@ class Lane{
     if(s.spl){
       for(const k of this.creeps){
         if(!ok(k))continue;const d=Math.hypot(k.x-s.tx,k.y-s.ty);if(d>s.spl)continue;
-        if(s.slow){k.slow=Math.max(k.slow,s.slow);k.slowT=Math.max(k.slowT,s.st);}
+        if(s.slow)slowIt(k,s.slow,s.st);
         if(s.burn){k.burn=Math.max(k.burn,s.dmg*s.burn);k.burnT=3;k.burnFrom=s.from;}
         this.damage(k,s.dmg*(d<s.spl*.45?1:.6),s.d,s.from,s.ab);
       }
       this.fx.push({k:s.key==='frost'?'shard':s.key==='ballista'?'flak':'boom',x:s.tx,y:s.ty,r:s.spl,t:0,life:.35});
     }else if(!s.tk.dead){
       const k=s.tk;
-      if(s.slow){k.slow=Math.max(k.slow,s.slow);k.slowT=Math.max(k.slowT,s.st);}
+      if(k.dodge&&Math.random()<k.dodge){this.fx.push({k:'txt',x:k.x,y:k.y-.35,s:'daneben',c:'#cfe9ff',t:0,life:.6});return;}
+      if(s.slow)slowIt(k,s.slow,s.st);
       this.damage(k,s.dmg,s.d,s.from,s.ab);
       this.fx.push({k:'hit',x:s.tx,y:s.ty,c:DMG[s.d].c,t:0,life:.22});
       if(s.chain){ // Kettenblitz: springt auf den nächsten Gegner, jeweils 80 % Schaden
@@ -570,12 +604,16 @@ class Lane{
     this.time+=dt;
     if(this.queue.length){this.qT-=dt;if(this.qT<=0){const q=this.queue.shift();this.spawn(q);this.qT=CREEPS[q.key].cnt?.14:CFG.gap;}}
     let died=false;
+    // Schutzaura (Paladin/Kreuzritter): Nachbarn nehmen weniger Schaden
+    const auras=this.creeps.filter(k=>k.aura&&!k.dead);
+    if(auras.length||this.hadAura){for(const k of this.creeps){let a=0;for(const o of auras)if(o!==k&&(o.x-k.x)**2+(o.y-k.y)**2<3.3)a=Math.max(a,o.aura);k.auraDr=a;}this.hadAura=auras.length>0;}
     for(const k of this.creeps){
       if(k.dead){died=true;continue;}
       if(k.hit>0)k.hit-=dt;
+      if(k.regen&&k.hp<k.mhp)k.hp=Math.min(k.mhp,k.hp+k.mhp*k.regen*dt);
       if(k.burnT>0){k.burnT-=dt;this.damage(k,k.burn*dt,'S',k.burnFrom,1,true);if(k.dead){died=true;continue;}}
       const C=CREEPS[k.key];
-      if(C.heal){k.ht-=dt;if(k.ht<=0){k.ht=1;let any=false;for(const o of this.creeps){if(!o.dead&&o.hp<o.mhp&&Math.hypot(o.x-k.x,o.y-k.y)<1.6){o.hp=Math.min(o.mhp,o.hp+o.mhp*C.heal);any=true;}}if(any)this.fx.push({k:'heal',x:k.x,y:k.y,t:0,life:.5});}}
+      if(k.heal){k.ht-=dt;if(k.ht<=0){k.ht=1;let any=false;for(const o of this.creeps){if(!o.dead&&o.hp<o.mhp&&Math.hypot(o.x-k.x,o.y-k.y)<k.healR){o.hp=Math.min(o.mhp,o.hp+o.mhp*k.heal);any=true;}}if(any)this.fx.push({k:'heal',r:k.healR,x:k.x,y:k.y,t:0,life:.5});}}
       if(this.move(k,dt)){k.dead=true;died=true;this.leak(k);}
     }
     for(const t of this.towers){
@@ -585,7 +623,7 @@ class Lane{
       const r2=s.rng*s.rng,hits=k=>!k.dead&&(k.air?s.air:s.ground)&&(k.x-t.x)**2+(k.y-t.y)**2<=r2;
       if(s.aura){ // Eiszeit: Frostwelle auf alles im Umkreis
         if(t.cd>0)continue;let any=false;
-        for(const k of this.creeps){if(!hits(k))continue;any=true;k.slow=Math.max(k.slow,s.slow);k.slowT=Math.max(k.slowT,s.st);this.damage(k,s.dmg,TOWERS[t.key].d,t,1);}
+        for(const k of this.creeps){if(!hits(k))continue;any=true;slowIt(k,s.slow,s.st);this.damage(k,s.dmg,TOWERS[t.key].d,t,1);}
         if(any){t.cd=s.rate;t.flash=.2;this.fx.push({k:'pulse',x:t.x,y:t.y,r:s.rng,t:0,life:.45});}
         continue;
       }
@@ -609,6 +647,10 @@ class Lane{
       else{s.x+=dx/d*st;s.y+=dy/d*st;s.a=Math.atan2(dy,dx);}
     }
     if(died)this.creeps=this.creeps.filter(k=>!k.dead);
+    if(this.splits.length){ // Dämonling zerfällt in Wichtel, die an seiner Stelle weiterlaufen
+      for(const p of this.splits)for(let j=0;j<p.n;j++)this.spawn({key:'imp',sender:p.sender,hm:1,lv:0,x:p.x+(j-(p.n-1)/2)*.25,y:p.y,cell:p.cell,tc:p.tc});
+      this.splits.length=0;
+    }
     if(this.fx.length){for(const e of this.fx)e.t+=dt;this.fx=this.fx.filter(e=>e.t<e.life);}
     const dec=1-.03*dt;for(const a in this.armor)this.armor[a]*=dec;this.airMem*=dec;
   }
@@ -659,7 +701,7 @@ class AI{
   offense(){
     const L=this.L;if(!this.pick)this.pick=this.pickCreep();
     // Eine Art, die schon oft geschickt wurde, aufwerten – dafür gezielt sparen
-    if(!this.upPlan&&this.p.uup){const k=this.pick,l=L.ulv[k];if(upgCost(L,k)&&L.sentBy[k]>=(l?14:6)&&Math.random()<this.p.uup)this.upPlan=k;}
+    if(!this.upPlan&&this.p.uup){const k=this.pick,l=L.ulv[k];if(upgCost(L,k)&&L.sentBy[k]>=4+3*l&&Math.random()<this.p.uup)this.upPlan=k;}
     if(this.upPlan){const uc=upgCost(L,this.upPlan);if(!uc)this.upPlan=null;else{if(L.gold<uc)return false;this.g.upgradeUnit(L,this.upPlan);this.upPlan=null;return true;}}
     const C=CREEPS[this.pick],n=Math.max(1,Math.min(6,Math.floor(L.inc/(C.cost*.8))));
     if(L.gold<C.cost*n)return false;
@@ -681,7 +723,7 @@ class AI{
     let best=aff[0],bv=-1;
     for(const k of aff){
       const C=CREEPS[k],D=C.air?A:G;let e=0;for(const d in D)e+=D[d]*MULT[d][C.a];
-      let v=(C.hp*UPG[L.ulv[k]].hp*(C.cnt||1)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
+      const U=uStats(k,L.ulv[k]);let v=(C.hp*U.hp*U.cnt/Math.max(.3,1-U.dr)/(1-U.dodge)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
       if(C.air)v*=lenRatio;
       if(v>bv){bv=v;best=k;}
     }
@@ -822,7 +864,7 @@ class Game{
     if(this.startIn>0)return 'Gleich geht es los';
     const C=CREEPS[key];if(lane.gold<C.cost)return 'Zu wenig Gold';
     const lv=lane.ulv[key];
-    lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=C.cnt||1;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
+    lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=uStats(key,lv).cnt;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
     const o=this.L[1-lane.side];
     if(o.remote)net.send({t:'send',k:key,lv});else o.enqueue(key,{sender:lane.side,lv});
     return null;
@@ -916,9 +958,9 @@ function applySnap(m){
     const id=m.cr[j],x=m.cr[j+1]/100,y=m.cr[j+2]/100,key=CK[m.cr[j+3]];if(!key)continue;
     let k=prev.get(id);
     if(k)prev.delete(id);else k={id,key,a:CREEPS[key].a,air:!!CREEPS[key].air,sz:CREEPS[key].sz,x,y,ang:Math.PI/2,hit:0,ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,mhp:100};
-    k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;k.lv=m.cr[j+7]|0;list.push(k);
+    k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;k.lv=Math.min(ULV-1,m.cr[j+7]|0);if(k.cl!==k.lv){const U=uStats(key,k.lv);k.cl=k.lv;k.col=U.col;k.evo=U.evo;k.aura=U.aura;k.heal=U.heal;k.healR=U.healR;}list.push(k);
   }
-  for(const k of prev.values())if(k.hp<40)R.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:CREEPS[k.key].col,r:k.sz,t:0,life:.5});
+  for(const k of prev.values())if(k.hp<40)R.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:k.col||CREEPS[k.key].col,r:k.sz,t:0,life:.5});
   R.creeps=list;
 }
 function remoteTick(R,dt){
@@ -936,7 +978,7 @@ function onNet(m){
       else lobby.status('Verbunden. Der Gastgeber startet …');
       break;
     case 'go':if(!net.host)startPvp(m.o);break;
-    case 'send':if(game&&game.mode==='pvp'&&!game.over&&CREEPS[m.k])game.L[0].enqueue(m.k,{sender:1,lv:Math.max(0,Math.min(UPG.length-1,m.lv|0))});break;
+    case 'send':if(game&&game.mode==='pvp'&&!game.over&&CREEPS[m.k])game.L[0].enqueue(m.k,{sender:1,lv:Math.max(0,Math.min(ULV-1,m.lv|0))});break;
     case 'leak':if(game&&game.mode==='pvp'&&!game.over)game.L[0].lives+=(m.n|0);break;
     case 'st':if(game&&game.mode==='pvp')applySnap(m);break;
     case 'lose':if(game&&game.mode==='pvp')game.finish(true);break;
@@ -1072,7 +1114,7 @@ function creepShape(c,a,x,y,r,ang){
   else poly(c,x,y,r*1.05,8,Math.PI/8);
 }
 function drawCreep(c,k,x,y,s,tm){
-  const C=CREEPS[k.key],lv=k.lv||0,r=C.sz*s*(1+lv*.08),a=C.a,detail=s>=14,air=!!C.air;
+  const C=CREEPS[k.key],lv=k.lv||0,evo=k.evo||0,col=k.col||C.col,r=Math.min(s*.5,C.sz*s*(1+lv*.03)*(1+evo*.06)),a=C.a,detail=s>=14,air=!!C.air,tt=tm*3+(k.id||0);
   if(air){ // Flieger: Schatten am Boden, Körper in der Luft, schlagende Flügel
     c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+r*.25,y+r*.85,r*.75,r*.28,0,0,Math.PI*2);c.fill();
     y-=s*.32;
@@ -1084,9 +1126,11 @@ function drawCreep(c,k,x,y,s,tm){
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+r*.12,y+r*.62,r*.95,r*.42,0,0,Math.PI*2);c.fill();
   }
   if(k.sender>=0&&detail){circ(c,x,y,r*1.28);c.strokeStyle=k.sideCol;c.lineWidth=Math.max(1,s*.05);c.stroke();}
-  if(C.heal&&detail){c.strokeStyle='rgba(95,211,138,.35)';c.lineWidth=1;circ(c,x,y,1.6*s*.5+Math.sin(tm*4)*2);c.stroke();}
+  if(k.heal&&detail){c.strokeStyle='rgba(95,211,138,.35)';c.lineWidth=1;circ(c,x,y,(k.healR||1.6)*s*.5+Math.sin(tm*4)*2);c.stroke();}
+  if(k.aura&&detail){circ(c,x,y,s*1.8);c.fillStyle='rgba(255,224,138,.07)';c.fill();c.strokeStyle='rgba(255,224,138,.35)';c.lineWidth=1;c.stroke();}
+  if(evo===2){circ(c,x,y-(air?s*.32:0),r*(1.55+Math.sin(tt)*.08));c.fillStyle=col;c.globalAlpha=.22;c.fill();c.globalAlpha=1;}
   const bob=a==='L'&&!air?Math.sin(tm*12+k.id)*r*.08:0;y+=bob;
-  creepShape(c,a,x,y,r,k.ang);c.fillStyle=C.col;c.fill();
+  creepShape(c,a,x,y,r,k.ang);c.fillStyle=col;c.fill();
   c.lineWidth=a==='F'?Math.max(1.5,s*.07):Math.max(1,s*.035);c.strokeStyle=a==='F'?'#f4f1ea':'rgba(0,0,0,.5)';c.stroke();
   if(detail){
     circ(c,x-r*.3,y-r*.35,r*.28);c.fillStyle='rgba(255,255,255,.28)';c.fill();
@@ -1103,7 +1147,15 @@ function drawCreep(c,k,x,y,s,tm){
   if(k.burnT>0){c.fillStyle='#ff8a3d';for(let i=0;i<3;i++){const a=tm*9+i*2.1+(k.id||0);circ(c,x+Math.cos(a)*r*.6,y-r*.4-Math.abs(Math.sin(a*1.3))*r*.6,Math.max(1,r*.16));c.fill();}}
   if(k.hit>0){creepShape(c,a,x,y,r,k.ang);c.fillStyle=`rgba(255,255,255,${Math.min(.7,k.hit*7)})`;c.fill();}
   if(k.slowT>0){creepShape(c,a,x,y,r*1.12,k.ang);c.strokeStyle='rgba(166,226,255,.85)';c.lineWidth=Math.max(1,s*.05);c.stroke();}
-  if(lv&&detail){c.fillStyle='#f0c24b';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1;const py=y-r-(k.hp<k.mhp?s*.08+9:5),d=Math.max(2.5,s*.09);for(let i=0;i<lv;i++){const px=x+(i-(lv-1)/2)*d*2.4;c.beginPath();c.moveTo(px,py-d);c.lineTo(px+d,py);c.lineTo(px,py+d);c.lineTo(px-d,py);c.closePath();c.fill();c.stroke();}}
+  if(detail&&evo>=1){ // Evolution: Hörner (Stufe 5) bzw. Krone (Stufe 10) in Akzentfarbe
+    c.fillStyle=evo===2?'#f0c24b':'#efe7d6';c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=1;
+    const n=evo===2?3:2;for(let i=0;i<n;i++){const ox=(i-(n-1)/2)*r*.55;c.beginPath();c.moveTo(x+ox-r*.16,y-r*.78);c.lineTo(x+ox+(evo===2?0:ox*.4),y-r*(evo===2?1.2:1.1));c.lineTo(x+ox+r*.16,y-r*.78);c.closePath();c.fill();c.stroke();}
+  }
+  if(lv&&detail){ // Stufe als Zahl über dem Kopf
+    const fs=Math.max(8,Math.round(s*.28)),py=y-r-(k.hp<k.mhp?s*.08+8:4)-fs*.55,bw=fs*(lv>=9?1.4:.95);
+    c.fillStyle=evo===2?'#f0c24b':evo?'#e7e2d8':'#c9c1b2';rr(c,x-bw/2,py-fs*.55,bw,fs*1.1,fs*.3);c.fill();c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=1;c.stroke();
+    c.fillStyle='#1b1916';c.font=`700 ${fs}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(lv+1),x,py+.5);c.textBaseline='alphabetic';
+  }
   const hf=k.hp/k.mhp;
   if(hf<.999){const w=Math.max(10,r*2.2),hh=Math.max(2,s*.08),bx=x-w/2,by=y-r-hh-3;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(bx-1,by-1,w+2,hh+2);c.fillStyle=hf>.5?'#7be06a':hf>.25?'#f0c24b':'#ff5a4e';c.fillRect(bx,by,w*Math.max(0,hf),hh);}
 }
@@ -1128,17 +1180,17 @@ function drawFx(c,e,ox,oy,s,big){
     for(let i=1;i<4;i++){const f=i/4;c.lineTo(x+(x2-x)*f+(Math.random()-.5)*s*.3,y+(y2-y)*f+(Math.random()-.5)*s*.3);}c.lineTo(x2,y2);c.stroke();
   }
   else if(e.k==='die'){c.globalAlpha=1-p;c.fillStyle=e.c;for(let i=0;i<7;i++){const a=i/7*6.283+e.x,d=s*(.1+p*.5);circ(c,x+Math.cos(a)*d,y+Math.sin(a)*d,Math.max(1,s*e.r*.3*(1-p)));c.fill();}}
-  else if(e.k==='txt'&&big){c.globalAlpha=1-p*p;c.fillStyle='#f0c24b';c.font=`700 ${Math.max(11,s*.48)}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.fillText(e.s,x,y-p*s*.8);}
+  else if(e.k==='txt'&&big){c.globalAlpha=1-p*p;c.fillStyle=e.c||'#f0c24b';c.font=`700 ${Math.max(11,s*.48)}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.fillText(e.s,x,y-p*s*.8);}
   else if(e.k==='leak'){c.globalAlpha=1-p;c.fillStyle='rgba(255,70,60,.45)';c.fillRect(x-s*1.5,y-s*.5,s*3,s);}
   else if(e.k==='up'||e.k==='build'){c.globalAlpha=1-p;circ(c,x,y,s*(.3+p*.5));c.strokeStyle=e.k==='up'?'#f0c24b':'#fff';c.lineWidth=2;c.stroke();}
-  else if(e.k==='heal'){c.globalAlpha=(1-p)*.7;circ(c,x,y,s*.8*(.5+p*.5));c.strokeStyle='#7df0a6';c.lineWidth=2;c.stroke();}
+  else if(e.k==='heal'){c.globalAlpha=(1-p)*.7;circ(c,x,y,s*(e.r||1.6)*.5*(.5+p*.5));c.strokeStyle='#7df0a6';c.lineWidth=2;c.stroke();}
   c.globalAlpha=1;
 }
 function iconCanvas(el,kind,key,lv=0){
   const d=Math.min(2,window.devicePixelRatio||1),w=el.clientWidth||34;el.width=w*d;el.height=w*d;
   const c=el.getContext('2d');c.scale(d,d);
   if(kind==='t')drawTower(c,key,1,w/2,w/2+1,w*.95,-.6,0,0);
-  else{const air=CREEPS[key].air,sc=Math.min(w*1.55,w*(air?.32:.42)/CREEPS[key].sz);drawCreep(c,{key,lv:0,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1+(air?sc*.2:0),sc,0);}
+  else{const air=CREEPS[key].air,U=uStats(key,lv),sc=Math.min(w*1.55,w*(air?.32:.42)/CREEPS[key].sz)/(1+U.evo*.12);drawCreep(c,{key,lv:0,evo:U.evo,col:U.col,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1+(air?sc*.2:0)+(U.evo?sc*.08:0),sc,0);}
 }
 
 /* =====================================================================
@@ -1240,9 +1292,10 @@ const ui={
   },
   cards(){
     $('#pBuild .cards').innerHTML=TK.map((k,i)=>`<button class="card${TOWERS[k].air&&!TOWERS[k].ground?' air':''}" data-b="${k}"><span class="ar">${i+1}</span><canvas data-ic="t:${k}"></canvas><span class="nm">${TOWERS[k].sn}</span><span class="cs">${TOWERS[k].cost}</span></button>`).join('');
-    const me=game?game.L[0]:null,lvOf=k=>me?me.ulv[k]:0,stars=(l,all)=>`<span class="stars"><b>${'★'.repeat(l+1)}</b>${all?'☆'.repeat(UPG.length-1-l):''}</span>`;
-    $('#pUpg .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),c=me?upgCost(me,k):C.cost*UPG[1].k;return `<button class="card${C.air?' air':''}" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${stars(l,true)}</span></button>`;}).join('');
-    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k];return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span>${C.cnt?`<span class="cn">×${C.cnt}</span>`:''}<canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${lvOf(k)?stars(lvOf(k)-1):''}</span></button>`;}).join('');
+    const me=game?game.L[0]:null,lvOf=k=>me?me.ulv[k]:0;
+    $('#pUpg .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),U=uStats(k,l),c=me?upgCost(me,k):Math.round(C.cost*2.5),evoNext=EVO_LV.includes(l+1);
+      return `<button class="card${C.air?' air':''}${evoNext?' evo':''}" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${evoNext?'<em class="ev">Evo</em>':`<b class="lvl">${l+1}</b>`}</span></button>`;}).join('');
+    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),U=uStats(k,l);return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span>${U.cnt>1?`<span class="cn">×${U.cnt}</span>`:''}<canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${l?`<b class="lvl">${l+1}</b>`:''}</span></button>`;}).join('');
     this.icons();
   },
   icons(){for(const el of document.querySelectorAll('canvas[data-ic]')){if(!el.offsetParent)continue;const [kd,k,l]=el.dataset.ic.split(':');iconCanvas(el,kd,k,+(l||0));}},
@@ -1331,7 +1384,8 @@ function helpTables(){
   const A=Object.keys(ARMOR);
   $('#tMx').innerHTML=`<thead><tr><th>Schaden</th>${A.map(a=>`<th>${ARMOR[a]}</th>`).join('')}</tr></thead><tbody>${Object.keys(DMG).map(d=>`<tr><td><span class="dmgdot" style="background:${DMG[d].c}"></span>${DMG[d].n}</td>${A.map(a=>{const v=MULT[d][a];return `<td class="${v>1.2?'hi':v<.75?'lo':''}">${Math.round(v*100)} %</td>`;}).join('')}</tr>`).join('')}</tbody>`;
   $('#tTw').innerHTML=`<thead><tr><th>Turm</th><th>Kosten</th><th>Schaden</th><th>Art</th><th>Trifft</th><th>Pfade ab Stufe 10</th></tr></thead><tbody>${TK.map(k=>{const T=TOWERS[k];return `<tr><td>${T.n}</td><td>${T.cost}</td><td>${T.dmg||'–'}</td><td>${T.d?DMG[T.d].n:'–'}</td><td>${!T.d?'–':T.air&&T.ground?'Boden, Luft':T.air?'Luft':'Boden'}</td><td>${T.paths?T.paths.map(p=>p.n).join(' / '):'–'}</td></tr>`;}).join('')}</tbody>`;
-  $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th><th>Aufwerten</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}${C.air?' (Luft)':''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td><td>${C.cost*UPG[1].k} / ${C.cost*UPG[2].k}</td></tr>`;}).join('')}</tbody>`;
+  $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}${C.air?' (Luft)':''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td></tr>`;}).join('')}</tbody>`;
+  $('#tEvo').innerHTML=`<thead><tr><th>Einheit</th><th>Stufe 5</th><th>Stufe 10</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}</td>${C.evo.map(e=>`<td><b>${e.n}</b><br>${e.info}</td>`).join('')}</tr>`;}).join('')}</tbody>`;
 }
 
 /* =====================================================================
@@ -1377,8 +1431,8 @@ $('#pUpg').addEventListener('click',e=>{
   const b=e.target.closest('[data-u]');if(!b||!game||game.over)return;
   const k=b.dataset.u,err=game.upgradeUnit(game.L[0],k);
   if(err){ui.toast(err,true);return;}
-  const l=game.L[0].ulv[k],U=UPG[l];
-  ui.toast(`${CREEPS[k].n} jetzt Stufe ${l+1}: +${Math.round((U.hp-1)*100)} % Leben, ${Math.round((U.sp-1)*100)} % schneller`);
+  const l=game.L[0].ulv[k],U=uStats(k,l),P=uStats(k,l-1);
+  ui.toast(U.evo>P.evo?`${P.n} wird zu ${U.n}: ${CREEPS[k].evo[U.evo-1].info}`:`${U.n} Stufe ${l+1}: ${(Math.round(U.hp*10)/10).toLocaleString('de-DE')}-fache Leben`);
   ui.cards();ui.panel();ui.hud();
 });
 $('#pInfo').addEventListener('click',e=>{
@@ -1443,7 +1497,7 @@ function boot(data){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layout();ui.icons();});
   requestAnimationFrame(frame);
 }
-window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,snap,applySnap,UPG,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
+window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,snap,applySnap,uStats,upgCost,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
 window.claude?.hot?.snapshot?.(()=>({set:SET}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
