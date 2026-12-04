@@ -9,6 +9,7 @@ Browser-Spiel nach dem Prinzip der Warcraft-3-Custom-Maps „Line Tower Wars“ 
 - **Verteidigen:** Gegner kommen oben aus dem Tor und laufen den kürzesten Weg zum Burgtor unten. Mit Türmen baust du ein Labyrinth, der Weg darf aber nie ganz gesperrt sein.
 - **Angreifen:** Unter „Senden“ kaufst du Einheiten, die auf der Gegnerbahn starten.
 - **Income:** Jede gesendete Einheit erhöht dein Income dauerhaft. Ausgezahlt wird alle 12 Sekunden, Kills bringen Kopfgeld.
+- **Aufwerten:** Jede Einheitenart lässt sich auf Stufe 2 (+50 % Leben) und Stufe 3 (+120 % Leben) bringen, beide etwas schneller. Gilt für alle danach geschickten Einheiten dieser Art, auch im PvP.
 - **Konter:** 4 Schadensarten (Stich, Normal, Magie, Belagerung) gegen 4 Rüstungsarten (Leicht, Mittel, Schwer, Befestigt).
 - **Leben:** Kommt eine Einheit durch, verliert der Verteidiger Leben. Optional bekommt der Absender eins dazu.
 

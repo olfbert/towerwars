@@ -88,12 +88,15 @@ body.ingame #panel{display:block}
 .body{height:136px;max-width:760px;margin:0 auto}
 .cards{display:grid;gap:6px}
 #pBuild .cards{grid-template-columns:repeat(5,minmax(0,1fr))}
-#pSend .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pSend .cards,#pUpg .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
 .card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:65px;padding:3px 2px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(#3a342d,#2e2924);cursor:pointer;line-height:1.1}
 #pBuild .card{height:78px}
 .card>*{flex:none}
 .card canvas{width:34px;height:34px}
-#pSend .card canvas{width:28px;height:28px}
+#pSend .card canvas,#pUpg .card canvas{width:28px;height:28px}
+.card .stars{margin-left:4px;color:#7d7466;letter-spacing:1px;font-size:11px}
+.card .stars b{color:var(--gold);font-weight:inherit}
+.card .cs.max{color:var(--mute)}
 .card .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .card .cs{font-size:12px;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
 .card .cs em{font-style:normal;color:#9fe39a;margin-left:3px}
@@ -124,13 +127,15 @@ body.ingame #panel{display:block}
 <footer id="panel">
   <div id="tabs">
     <button class="tab on" data-tab="build">Bauen</button>
-    <button class="tab" data-tab="send">Senden <small>+Income</small></button>
+    <button class="tab" data-tab="send">Senden</button>
+    <button class="tab" data-tab="upg">Aufwerten</button>
     <span class="sp"></span>
     <button class="ibtn" id="bSpeed" aria-label="Spieltempo">1×</button>
   </div>
   <div class="body">
     <div id="pBuild"><div class="cards"></div><p class="hint">Turm wählen, dann aufs Feld tippen. Ziehen baut eine ganze Reihe. Der Weg darf nie ganz zu sein.</p></div>
     <div id="pSend" hidden><div class="cards"></div></div>
+    <div id="pUpg" hidden><div class="cards"></div></div>
     <div id="pInfo" hidden></div>
   </div>
 </footer>
@@ -256,6 +261,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <li><b>Income:</b> Jede gesendete Einheit erhöht dein Income dauerhaft. Es wird alle 12 Sekunden ausgezahlt. Kills bringen zusätzlich Kopfgeld.</li>
       <li><b>Leben:</b> Kommt eine Einheit unten an, verliert der Verteidiger Leben. Je nach Regel bekommt der Absender eins dazu.</li>
       <li><b>Konter:</b> Schadensart gegen Rüstungsart entscheidet. Die Tabelle zeigt den Faktor.</li>
+      <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker. Stufe 2 hat 50 % mehr Leben, Stufe 3 120 % mehr, beide laufen etwas schneller. Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
       <li><b>Fehlkauf:</b> Ein Turm, der jünger als 5 Sekunden und nicht ausgebaut ist, wird voll erstattet. Sonst gibt es 75 %.</li>
     </ol>
     <h3>Schaden gegen Rüstung</h3>
@@ -274,7 +280,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
 /* =====================================================================
    KONFIGURATION – alle Spielwerte an einer Stelle
    ===================================================================== */
-const VERSION='ltw-0.1';
+const VERSION='ltw-0.2';
 const COLS=11, ROWS=21, N=COLS*ROWS, GOAL=ROWS-1, MIDC=5;
 const idx=(c,r)=>r*COLS+c;
 const SPAWN=idx(MIDC,0);
@@ -304,6 +310,10 @@ const CREEPS={
   colossus:{n:'Koloss',a:'H',hp:2600,sp:.6,cost:90,inc:15,b:15,sz:.46,col:'#ff7b5c',lives:3}
 };
 const CK=Object.keys(CREEPS);
+// Einheiten-Upgrades: gelten dauerhaft für alle Einheiten dieser Art, die danach geschickt werden.
+// hp/sp/b = Faktor auf Leben, Tempo, Kopfgeld; k = Preis als Vielfaches der Sendekosten
+const UPG=[{hp:1,sp:1,b:1,k:0},{hp:1.5,sp:1.06,b:1.5,k:4},{hp:2.2,sp:1.12,b:2,k:10}];
+const upgCost=(lane,key)=>{const l=lane.ulv[key];return l>=UPG.length-1?0:CREEPS[key].cost*UPG[l+1].k;};
 function waveDef(n){
   const cyc=['imp','soldier','runner','golem','knight','shaman'];
   let k=cyc[(n-1)%cyc.length], cnt=3+Math.floor(n*.5);
@@ -373,6 +383,7 @@ class Lane{
     this.gold=CFG.startGold;this.inc=CFG.startInc;this.lives=g.opts.lives;
     this.st={kills:0,leaks:0,sent:0,sentGold:0,towerGold:0,maxInc:this.inc};
     this.lastLeak=-99;this.armor={L:0,M:0,H:0,F:0};
+    this.ulv={};this.sentBy={};for(const k of CK){this.ulv[k]=0;this.sentBy[k]=0;}this.st.unitGold=0;
   }
   updatePath(){this.path=tracePath(this.f,this.bl,SPAWN);}
   canBuild(c,r){
@@ -436,11 +447,11 @@ class Lane{
   }
   enqueue(key,o={}){
     const C=CREEPS[key],n=C.cnt||1;
-    for(let j=0;j<n;j++)this.queue.push({key,sender:o.sender??-1,hm:o.hm??1});
+    for(let j=0;j<n;j++)this.queue.push({key,sender:o.sender??-1,hm:o.hm??1,lv:o.lv??0});
   }
   spawn(q){
-    const C=CREEPS[q.key],col=GATE[(Math.random()*GATE.length)|0],i=idx(col,0),hp=Math.round(C.hp*q.hm);
-    this.creeps.push({id:UID++,key:q.key,a:C.a,x:col+.5,y:.5,cell:i,tc:i,hp,mhp:hp,sp:C.sp,sz:C.sz,slow:0,slowT:0,sender:q.sender,
+    const C=CREEPS[q.key],U=UPG[q.lv],col=GATE[(Math.random()*GATE.length)|0],i=idx(col,0),hp=Math.round(C.hp*q.hm*U.hp);
+    this.creeps.push({id:UID++,key:q.key,lv:q.lv,a:C.a,x:col+.5,y:.5,cell:i,tc:i,hp,mhp:hp,sp:C.sp*U.sp,sz:C.sz,slow:0,slowT:0,sender:q.sender,
       ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,ang:Math.PI/2,hit:0,ht:0,pend:0,born:this.time,dead:false});
     this.armor[C.a]+=hp/100;
   }
@@ -470,9 +481,10 @@ class Lane{
     k.hp-=dmg*MULT[d][k.a];k.hit=.1;
     if(k.hp<=0){
       k.dead=true;const C=CREEPS[k.key];
-      this.gold+=C.b;this.st.kills++;if(from)from.kills++;
+      const b=Math.round(C.b*UPG[k.lv||0].b);
+      this.gold+=b;this.st.kills++;if(from)from.kills++;
       this.fx.push({k:'die',x:k.x,y:k.y,c:C.col,r:C.sz,t:0,life:.5});
-      this.fx.push({k:'txt',x:k.x,y:k.y-.2,s:'+'+C.b,t:0,life:.8});
+      this.fx.push({k:'txt',x:k.x,y:k.y-.2,s:'+'+b,t:0,life:.8});
     }
   }
   fire(t,k,T,L){
@@ -534,9 +546,9 @@ class Lane{
    nach eingehender Rüstung und schickt Einheiten gegen deine Schwächen
    ===================================================================== */
 const AIP={
-  leicht:{think:1.7,share:.28,counter:false,noise:.6,plan:[],burst:1,upg:.2},
-  mittel:{think:.9,share:.4,counter:true,noise:.25,plan:[4,8,12,16],burst:2,upg:.35},
-  schwer:{think:.45,share:.48,counter:true,noise:.08,plan:[3,6,9,12,15,18],burst:3,upg:.45}
+  leicht:{think:1.7,share:.28,counter:false,noise:.6,plan:[],burst:1,upg:.2,uup:0},
+  mittel:{think:.9,share:.4,counter:true,noise:.25,plan:[4,8,12,16],burst:2,upg:.35,uup:.3},
+  schwer:{think:.45,share:.48,counter:true,noise:.08,plan:[3,6,9,12,15,18],burst:3,upg:.45,uup:.5}
 };
 class AI{
   constructor(g,side,diff){
@@ -567,12 +579,15 @@ class AI{
     const L=this.L,p=this.p,len=L.f[SPAWN]||1;
     const danger=L.time-L.lastLeak<6||L.creeps.some(k=>!k.dead&&L.f[k.tc]<len*.3);
     const att=L.towers.reduce((n,t)=>n+(TOWERS[t.key].d?1:0),0);
-    const share=L.st.sentGold/Math.max(1,L.st.sentGold+L.st.towerGold);
+    const off=L.st.sentGold+L.st.unitGold,share=off/Math.max(1,off+L.st.towerGold);
     if(!danger&&att>=3&&share<p.share)return this.offense();
     return this.defense(danger,att);
   }
   offense(){
     const L=this.L;if(!this.pick)this.pick=this.pickCreep();
+    // Eine Art, die schon oft geschickt wurde, aufwerten – dafür gezielt sparen
+    if(!this.upPlan&&this.p.uup){const k=this.pick,l=L.ulv[k];if(upgCost(L,k)&&L.sentBy[k]>=(l?14:6)&&Math.random()<this.p.uup)this.upPlan=k;}
+    if(this.upPlan){const uc=upgCost(L,this.upPlan);if(!uc)this.upPlan=null;else{if(L.gold<uc)return false;this.g.upgradeUnit(L,this.upPlan);this.upPlan=null;return true;}}
     const C=CREEPS[this.pick],n=Math.max(1,Math.min(6,Math.floor(L.inc/(C.cost*.8))));
     if(L.gold<C.cost*n)return false;
     for(let i=0;i<n;i++)this.g.send(L,this.pick);
@@ -587,7 +602,7 @@ class AI{
     let best=aff[0],bv=-1;
     for(const k of aff){
       const C=CREEPS[k];let e=0;for(const d in dps)e+=dps[d]*MULT[d][C.a];
-      const v=(C.hp*(C.cnt||1)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
+      const v=(C.hp*UPG[L.ulv[k]].hp*(C.cnt||1)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
       if(v>bv){bv=v;best=k;}
     }
     return best;
@@ -692,9 +707,17 @@ class Game{
   send(lane,key){
     if(this.startIn>0)return 'Gleich geht es los';
     const C=CREEPS[key];if(lane.gold<C.cost)return 'Zu wenig Gold';
-    lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=C.cnt||1;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);
+    const lv=lane.ulv[key];
+    lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=C.cnt||1;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
     const o=this.L[1-lane.side];
-    if(o.remote)net.send({t:'send',k:key});else o.enqueue(key,{sender:lane.side});
+    if(o.remote)net.send({t:'send',k:key,lv});else o.enqueue(key,{sender:lane.side,lv});
+    return null;
+  }
+  upgradeUnit(lane,key){
+    const cost=upgCost(lane,key);
+    if(!cost)return 'Höchste Stufe erreicht';
+    if(lane.gold<cost)return 'Zu wenig Gold';
+    lane.gold-=cost;lane.ulv[key]++;lane.st.unitGold+=cost;
     return null;
   }
   onLeak(lane,k,n){
@@ -757,7 +780,7 @@ const net={peer:null,conn:null,host:false,code:'',meAgain:false,themAgain:false,
 function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[(Math.random()*a.length)|0];return s;}
 function snap(L){
   const cr=[];
-  for(const k of L.creeps)cr.push(k.id,Math.round(k.x*100),Math.round(k.y*100),CK.indexOf(k.key),Math.round(k.hp/k.mhp*100),k.slowT>0?1:0,k.sender>=0?1:0);
+  for(const k of L.creeps)cr.push(k.id,Math.round(k.x*100),Math.round(k.y*100),CK.indexOf(k.key),Math.round(k.hp/k.mhp*100),k.slowT>0?1:0,k.sender>=0?1:0,k.lv||0);
   const m={t:'st',l:L.lives,g:Math.floor(L.gold),i:L.inc,cr,s:[L.st.kills,L.st.leaks,L.st.sent,L.st.maxInc]};
   net.twT-=CFG.snapEvery;
   if(L.tVer!==net.lastTw||net.twT<=0){net.lastTw=L.tVer;net.twT=2;m.tw=[];for(const t of L.towers)m.tw.push(t.c,t.r,TK.indexOf(t.key),t.lv);}
@@ -771,11 +794,11 @@ function applySnap(m){
     computeField(R.bl,R.f);R.updatePath();
   }
   const prev=new Map(R.creeps.map(k=>[k.id,k])),list=[];
-  for(let j=0;j<m.cr.length;j+=7){
+  for(let j=0;j<m.cr.length;j+=8){
     const id=m.cr[j],x=m.cr[j+1]/100,y=m.cr[j+2]/100,key=CK[m.cr[j+3]];
     let k=prev.get(id);
     if(k)prev.delete(id);else k={id,key,a:CREEPS[key].a,sz:CREEPS[key].sz,x,y,ang:Math.PI/2,hit:0,ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,mhp:100};
-    k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;list.push(k);
+    k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;k.lv=m.cr[j+7]|0;list.push(k);
   }
   for(const k of prev.values())if(k.hp<40)R.fx.push({k:'die',x:k.x,y:k.y,c:CREEPS[k.key].col,r:k.sz,t:0,life:.5});
   R.creeps=list;
@@ -795,7 +818,7 @@ function onNet(m){
       else lobby.status('Verbunden. Der Gastgeber startet …');
       break;
     case 'go':if(!net.host)startPvp(m.o);break;
-    case 'send':if(game&&game.mode==='pvp'&&!game.over&&CREEPS[m.k])game.L[0].enqueue(m.k,{sender:1});break;
+    case 'send':if(game&&game.mode==='pvp'&&!game.over&&CREEPS[m.k])game.L[0].enqueue(m.k,{sender:1,lv:Math.max(0,Math.min(UPG.length-1,m.lv|0))});break;
     case 'leak':if(game&&game.mode==='pvp'&&!game.over)game.L[0].lives+=(m.n|0);break;
     case 'st':if(game&&game.mode==='pvp')applySnap(m);break;
     case 'lose':if(game&&game.mode==='pvp')game.finish(true);break;
@@ -909,7 +932,7 @@ function creepShape(c,a,x,y,r,ang){
   else poly(c,x,y,r*1.05,8,Math.PI/8);
 }
 function drawCreep(c,k,x,y,s,tm){
-  const C=CREEPS[k.key],r=C.sz*s,a=C.a,detail=s>=14;
+  const C=CREEPS[k.key],lv=k.lv||0,r=C.sz*s*(1+lv*.08),a=C.a,detail=s>=14;
   c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+r*.12,y+r*.62,r*.95,r*.42,0,0,Math.PI*2);c.fill();
   if(k.sender>=0&&detail){circ(c,x,y,r*1.28);c.strokeStyle=k.sideCol;c.lineWidth=Math.max(1,s*.05);c.stroke();}
   if(C.heal&&detail){c.strokeStyle='rgba(95,211,138,.35)';c.lineWidth=1;circ(c,x,y,1.6*s*.5+Math.sin(tm*4)*2);c.stroke();}
@@ -928,6 +951,7 @@ function drawCreep(c,k,x,y,s,tm){
   }
   if(k.hit>0){creepShape(c,a,x,y,r,k.ang);c.fillStyle=`rgba(255,255,255,${Math.min(.7,k.hit*7)})`;c.fill();}
   if(k.slowT>0){creepShape(c,a,x,y,r*1.12,k.ang);c.strokeStyle='rgba(166,226,255,.85)';c.lineWidth=Math.max(1,s*.05);c.stroke();}
+  if(lv&&detail){c.fillStyle='#f0c24b';c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1;const py=y-r-(k.hp<k.mhp?s*.08+9:5),d=Math.max(2.5,s*.09);for(let i=0;i<lv;i++){const px=x+(i-(lv-1)/2)*d*2.4;c.beginPath();c.moveTo(px,py-d);c.lineTo(px+d,py);c.lineTo(px,py+d);c.lineTo(px-d,py);c.closePath();c.fill();c.stroke();}}
   const hf=k.hp/k.mhp;
   if(hf<.999){const w=Math.max(10,r*2.2),hh=Math.max(2,s*.08),bx=x-w/2,by=y-r-hh-3;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(bx-1,by-1,w+2,hh+2);c.fillStyle=hf>.5?'#7be06a':hf>.25?'#f0c24b':'#ff5a4e';c.fillRect(bx,by,w*Math.max(0,hf),hh);}
 }
@@ -949,11 +973,11 @@ function drawFx(c,e,x,y,s,big){
   else if(e.k==='heal'){c.globalAlpha=(1-p)*.7;circ(c,x,y,s*.8*(.5+p*.5));c.strokeStyle='#7df0a6';c.lineWidth=2;c.stroke();}
   c.globalAlpha=1;
 }
-function iconCanvas(el,kind,key){
+function iconCanvas(el,kind,key,lv=0){
   const d=Math.min(2,window.devicePixelRatio||1),w=el.clientWidth||34;el.width=w*d;el.height=w*d;
   const c=el.getContext('2d');c.scale(d,d);
   if(kind==='t')drawTower(c,key,0,w/2,w/2+1,w*.95,-.6,0,0);
-  else drawCreep(c,{key,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1,Math.min(w*1.55,w*.42/CREEPS[key].sz),0);
+  else drawCreep(c,{key,lv:0,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1,Math.min(w*1.55,w*.42/CREEPS[key].sz),0);
 }
 
 /* =====================================================================
@@ -1044,22 +1068,25 @@ const ui={
     else{setTxt($('#hWaveL'),'Spielzeit');setTxt($('#hWaveT'),fmtT(game.t));}
     for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].lv[0].cost);el.classList.toggle('on',buildSel===k);}
     for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',me.gold<CREEPS[el.dataset.s].cost);
+    for(const el of document.querySelectorAll('[data-u]')){const c=upgCost(me,el.dataset.u);el.classList.toggle('off',!c||me.gold<c);}
     if(selT)this.info(false);
   },
   cards(){
     $('#pBuild .cards').innerHTML=TK.map((k,i)=>`<button class="card" data-b="${k}"><span class="ar">${i+1}</span><canvas data-ic="t:${k}"></canvas><span class="nm">${TOWERS[k].n}</span><span class="cs">${TOWERS[k].lv[0].cost}</span></button>`).join('');
-    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k];return `<button class="card" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}${C.cnt?' ×'+C.cnt:''}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em></span></button>`;}).join('');
+    const me=game?game.L[0]:null,lvOf=k=>me?me.ulv[k]:0,stars=(l,all)=>`<span class="stars"><b>${'★'.repeat(l+1)}</b>${all?'☆'.repeat(UPG.length-1-l):''}</span>`;
+    $('#pUpg .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),c=me?upgCost(me,k):C.cost*UPG[1].k;return `<button class="card" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${stars(l,true)}</span></button>`;}).join('');
+    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k];return `<button class="card" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}${C.cnt?' ×'+C.cnt:''}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${lvOf(k)?stars(lvOf(k)-1):''}</span></button>`;}).join('');
     this.icons();
   },
-  icons(){for(const el of document.querySelectorAll('canvas[data-ic]')){if(!el.offsetParent)continue;const [kd,k]=el.dataset.ic.split(':');iconCanvas(el,kd,k);}},
+  icons(){for(const el of document.querySelectorAll('canvas[data-ic]')){if(!el.offsetParent)continue;const [kd,k,l]=el.dataset.ic.split(':');iconCanvas(el,kd,k,+(l||0));}},
   tab(t){
     tab=t;for(const b of document.querySelectorAll('.tab'))b.classList.toggle('on',b.dataset.tab===t);
-    if(t==='send'){buildSel=null;ghost=null;}
+    if(t!=='build'){buildSel=null;ghost=null;}
     this.panel();
   },
   panel(){
     const inf=!!selT;
-    $('#pInfo').hidden=!inf;$('#pBuild').hidden=inf||tab!=='build';$('#pSend').hidden=inf||tab!=='send';
+    $('#pInfo').hidden=!inf;$('#pBuild').hidden=inf||tab!=='build';$('#pSend').hidden=inf||tab!=='send';$('#pUpg').hidden=inf||tab!=='upg';
     if(inf)this.info(true);else this.icons();
   },
   info(full){
@@ -1106,7 +1133,7 @@ function startGame(mode,o){
   document.body.classList.add('ingame');
   $('#hOppName').textContent=mode==='pvp'?'Gegner':'KI '+SET.diff[0].toUpperCase()+SET.diff.slice(1);
   $('#bSpeed').hidden=mode==='pvp';$('#bSpeed').textContent='1×';
-  layout();ui.tab('build');ui.hud();
+  layout();ui.cards();ui.tab('build');ui.hud();
 }
 function toMenu(){
   if(game&&game.mode==='pvp')net.close();
@@ -1125,7 +1152,7 @@ function helpTables(){
   const A=Object.keys(ARMOR);
   $('#tMx').innerHTML=`<thead><tr><th>Schaden</th>${A.map(a=>`<th>${ARMOR[a]}</th>`).join('')}</tr></thead><tbody>${Object.keys(DMG).map(d=>`<tr><td><span class="dmgdot" style="background:${DMG[d].c}"></span>${DMG[d].n}</td>${A.map(a=>{const v=MULT[d][a];return `<td class="${v>1.2?'hi':v<.75?'lo':''}">${Math.round(v*100)} %</td>`;}).join('')}</tr>`).join('')}</tbody>`;
   $('#tTw').innerHTML=`<thead><tr><th>Turm</th><th>Kosten</th><th>Schaden</th><th>Art</th><th>Rolle</th></tr></thead><tbody>${TK.map(k=>{const T=TOWERS[k],l=T.lv[0];return `<tr><td>${T.n}</td><td>${l.cost}</td><td>${l.dmg||'–'}</td><td>${T.d?DMG[T.d].n:'–'}</td><td>${T.role}</td></tr>`;}).join('')}</tbody>`;
-  $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td></tr>`;}).join('')}</tbody>`;
+  $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th><th>Aufwerten</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td><td>${C.cost*UPG[1].k} / ${C.cost*UPG[2].k}</td></tr>`;}).join('')}</tbody>`;
 }
 
 /* =====================================================================
@@ -1167,6 +1194,14 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',end
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')ghost=null;});
 $('#pBuild').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;buildSel=buildSel===b.dataset.b?null:b.dataset.b;selT=null;ghost=null;ui.hud();});
 $('#pSend').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!game||game.over)return;const err=game.send(game.L[0],b.dataset.s);if(err)ui.toast(err,true);else{b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');ui.hud();}});
+$('#pUpg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-u]');if(!b||!game||game.over)return;
+  const k=b.dataset.u,err=game.upgradeUnit(game.L[0],k);
+  if(err){ui.toast(err,true);return;}
+  const l=game.L[0].ulv[k],U=UPG[l];
+  ui.toast(`${CREEPS[k].n} jetzt Stufe ${l+1}: +${Math.round((U.hp-1)*100)} % Leben, ${Math.round((U.sp-1)*100)} % schneller`);
+  ui.cards();ui.panel();ui.hud();
+});
 $('#pInfo').addEventListener('click',e=>{
   if(!selT||!game)return;const L=game.L[0];
   if(e.target.closest('#bClose'))select(null);
@@ -1228,7 +1263,7 @@ function boot(data){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layout();ui.icons();});
   requestAnimationFrame(frame);
 }
-window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,N,COLS,ROWS};
+window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,snap,applySnap,UPG,N,COLS,ROWS};
 window.claude?.hot?.snapshot?.(()=>({set:SET}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
