@@ -37,6 +37,16 @@ Browser-Spiel nach dem Prinzip der Warcraft-3-Custom-Maps „Line Tower Wars“ 
   | Koloss | Behemoth: kostet 4 Leben | Gigant: kostet 5 Leben, nicht zu bremsen |
 
   Gilt für alle danach geschickten Einheiten dieser Art, auch im PvP.
+- **Specials** (eigener Reiter): sehr teure Einzelstücke
+
+  | Special | Kosten | Leben | Fähigkeit |
+  |---|---|---|---|
+  | Saboteur | 1.500 | 60.000 | lähmt alle Türme in 2 Feldern Umkreis, kostet 4 Leben |
+  | Sturmhexe (Luft) | 2.500 | 24.000 | lähmt alle 4 s die 3 stärksten Türme für 5 s, kostet 4 Leben |
+  | Urzeit-Titan | 5.000 | 700.000 | nicht zu bremsen, braucht rund 15 Türme auf Stufe 15, kostet 10 Leben |
+  | Weltendrache (Luft) | 5.000 | 420.000 | braucht rund 15 Luftabwehr-Türme auf Stufe 15, kostet 10 Leben |
+
+- **Wellen verstärken:** Die Karte „Wellen“ unter „Aufwerten“ macht die automatischen Wellen auf der Gegnerbahn stärker: Ihre Einheiten steigen mit auf (inklusive Evolutionen), alle 2 Stufen kommt eine Einheit mehr pro Welle.
 - **Konter:** 4 Schadensarten (Stich, Normal, Magie, Belagerung) gegen 4 Rüstungsarten (Leicht, Mittel, Schwer, Befestigt).
 - **Leben:** Kommt eine Einheit durch, verliert der Verteidiger Leben. Optional bekommt der Absender eins dazu.
 

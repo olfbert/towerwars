@@ -80,7 +80,7 @@ body.ingame #panel{display:block}
 <style>
 #panel{background:var(--panel);border-top:1px solid var(--line);padding:6px 8px 8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.03)}
 #tabs{display:flex;align-items:center;gap:6px;margin:0 auto 6px;max-width:760px}
-.tab{height:36px;padding:0 14px;border-radius:9px;border:1px solid transparent;background:none;color:var(--mute);font-weight:700;font-size:15px;cursor:pointer}
+.tab{height:36px;padding:0 9px;border-radius:9px;border:1px solid transparent;background:none;color:var(--mute);font-weight:700;font-size:14px;cursor:pointer}
 .tab.on{background:var(--panel2);border-color:var(--line);color:var(--ink)}
 .tab small{font-weight:600;color:var(--gold);font-size:12px}
 #tabs .sp{flex:1}
@@ -89,6 +89,10 @@ body.ingame #panel{display:block}
 .cards{display:grid;gap:5px}
 #pBuild .cards{grid-template-columns:repeat(6,minmax(0,1fr))}
 #pSend .cards,#pUpg .cards{grid-template-columns:repeat(6,minmax(0,1fr))}
+#pSpec .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pSpec .card{height:132px;justify-content:flex-start;padding-top:10px;background:linear-gradient(#3b2f46,#2b2430);border-color:#5c4870}
+#pSpec .card canvas{width:40px;height:40px}
+.card .inf{font-size:10.5px;color:var(--mute);font-weight:500;line-height:1.25;white-space:normal;text-align:center;margin-top:3px;padding:0 3px}
 .card.air{border-top:2px solid #6fb7e6}
 .card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:65px;padding:3px 2px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(#3a342d,#2e2924);cursor:pointer;line-height:1.1}
 #pBuild .card{height:78px}
@@ -135,6 +139,7 @@ body.ingame #panel{display:block}
     <button class="tab on" data-tab="build">Bauen</button>
     <button class="tab" data-tab="send">Senden</button>
     <button class="tab" data-tab="upg">Aufwerten</button>
+    <button class="tab" data-tab="spec">Specials</button>
     <span class="sp"></span>
     <button class="ibtn" id="bSpeed" aria-label="Spieltempo">1×</button>
   </div>
@@ -142,6 +147,7 @@ body.ingame #panel{display:block}
     <div id="pBuild"><div class="cards"></div><p class="hint">Wählen und tippen baut, Ziehen baut eine Reihe. Turm antippen: ausbauen bis Stufe 15. Blauer Rand = Luftabwehr.</p></div>
     <div id="pSend" hidden><div class="cards"></div></div>
     <div id="pUpg" hidden><div class="cards"></div></div>
+    <div id="pSpec" hidden><div class="cards"></div></div>
     <div id="pInfo" hidden></div>
   </div>
 </footer>
@@ -271,6 +277,8 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <li><b>Konter:</b> Schadensart gegen Rüstungsart entscheidet. Die Tabelle zeigt den Faktor.</li>
       <li><b>Türme ausbauen:</b> Jeder Turm geht bis Stufe 15. Auf Stufe 10 wählst du einen von zwei Pfaden mit Sonderfähigkeit, zum Beispiel Mehrfachschuss, Kettenblitz, Brand oder Frostwelle. Die Zahl am Turm zeigt die Stufe.</li>
       <li><b>Luft:</b> Krähen, Greif und Drache fliegen geradeaus über das Labyrinth zur Burg. Nur Pfeilturm, Magieturm und Balliste treffen sie, der Frostturm mit dem Pfad Eiszeit auch. Die Balliste macht gegen Flieger 50 % mehr Schaden.</li>
+      <li><b>Wellen verstärken:</b> Die letzte Karte unter „Aufwerten“ macht die automatischen Wellen auf der Gegnerbahn stärker: Ihre Einheiten steigen mit auf (Evolution auf Stufe 5 und 10), und alle 2 Stufen kommt eine Einheit mehr pro Welle.</li>
+      <li><b>Specials:</b> Sehr teure Einzelstücke. Urzeit-Titan und Weltendrache halten so viel aus, dass erst 10 bis 20 Türme auf Höchststufe sie stoppen. Saboteur und Sturmhexe lähmen Türme: Gelähmte Türme sind lila und schießen nicht. Gegen den Saboteur helfen Türme mit großer Reichweite.</li>
       <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker, bis Stufe 10: je Stufe 22 % mehr Leben und etwas mehr Tempo. Auf Stufe 5 und 10 entwickelt sie sich weiter, mit neuem Namen, neuem Aussehen und einer Fähigkeit (Tabelle unten). Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
       <li><b>Fehlkauf:</b> Ein Turm, der jünger als 5 Sekunden und nicht ausgebaut ist, wird voll erstattet. Sonst gibt es 75 %.</li>
     </ol>
@@ -280,6 +288,8 @@ table.mx thead th{color:var(--mute);font-weight:600}
     <div class="scroll"><table class="mx" id="tTw"></table></div>
     <h3>Einheiten zum Senden</h3>
     <div class="scroll"><table class="mx" id="tCr"></table></div>
+    <h3>Specials</h3>
+    <div class="scroll"><table class="mx evo" id="tSpec"></table></div>
     <h3>Evolutionen beim Aufwerten</h3>
     <div class="scroll"><table class="mx evo" id="tEvo"></table></div>
     <div style="margin-top:16px"><button class="btn primary" id="bHelpClose" style="width:100%">Schließen</button></div>
@@ -292,7 +302,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
 /* =====================================================================
    KONFIGURATION – alle Spielwerte an einer Stelle
    ===================================================================== */
-const VERSION='ltw-0.4';
+const VERSION='ltw-0.5';
 const COLS=11, ROWS=21, N=COLS*ROWS, GOAL=ROWS-1, MIDC=5;
 const idx=(c,r)=>r*COLS+c;
 const SPAWN=idx(MIDC,0);
@@ -364,7 +374,18 @@ const CREEPS={
   colossus:{n:'Koloss',a:'H',hp:2600,sp:.6,cost:90,inc:15,b:15,sz:.46,col:'#ff7b5c',lives:3,
     evo:[{n:'Behemoth',col:'#e0603f',info:'kostet 4 Leben',fx:{lives:4}},{n:'Gigant',col:'#8a3434',info:'kostet 5 Leben, nicht zu bremsen',fx:{lives:5,slowImm:true}}]}
 };
-const CK=Object.keys(CREEPS);
+// Specials: sehr teure Einzelstücke, nicht aufwertbar. para = lähmt Türme im Umkreis, zap = lähmt regelmäßig die stärksten Türme
+Object.assign(CREEPS,{
+  saboteur:{n:'Saboteur',a:'M',hp:60000,sp:.7,cost:1500,inc:30,b:150,sz:.34,col:'#4b3a6b',special:true,lives:4,para:2.2,
+    si:'Lähmt Türme in seiner Nähe',info:'Lähmt alle Türme in 2 Feldern Umkreis'},
+  witch:{n:'Sturmhexe',a:'L',hp:24000,sp:.55,cost:2500,inc:50,b:250,sz:.3,col:'#7b4bb5',air:true,special:true,lives:4,zap:{r:4,n:3,t:5,every:4},
+    si:'Fliegt, blitzt die stärksten Türme lahm',info:'Fliegt, lähmt alle 4 s die 3 stärksten Türme für 5 s'},
+  titan:{n:'Urzeit-Titan',a:'F',hp:700000,sp:.42,cost:5000,inc:100,b:500,sz:.5,col:'#5d4e45',special:true,lives:10,slowImm:true,
+    si:'Gewaltig zäh, nicht zu bremsen',info:'Riesige Lebenspunkte, nicht zu bremsen'},
+  wyrm:{n:'Weltendrache',a:'H',hp:420000,sp:.35,cost:5000,inc:100,b:500,sz:.5,col:'#2b1e3d',air:true,special:true,lives:10,
+    si:'Riesenflieger mit enorm viel Leben',info:'Riesenflieger, nur starke Luftabwehr hält ihn'}
+});
+const AK=Object.keys(CREEPS),CK=AK.filter(k=>!CREEPS[k].special),SK=AK.filter(k=>CREEPS[k].special);
 // Einheiten-Upgrades: gelten dauerhaft für alle Einheiten dieser Art, die danach geschickt werden.
 // hp/sp/b = Faktor auf Leben, Tempo, Kopfgeld; k = Preis als Vielfaches der Sendekosten
 // Einheiten-Stufen: lv 0…9 = Stufe 1…10. Evolution auf Stufe 5 (lv 4) und 10 (lv 9).
@@ -374,10 +395,13 @@ const evoOf=lv=>lv>=EVO_LV[1]?2:lv>=EVO_LV[0]?1:0;
 function uStats(key,lv){
   const C=CREEPS[key],e=evoOf(lv);
   const s={n:e?C.evo[e-1].n:C.n,col:e?C.evo[e-1].col:C.col,evo:e,hp:1.22**lv*(e===2?1.3:e===1?1.15:1),sp:1+.015*lv,b:1.15**lv,
-    cnt:C.cnt||1,lives:C.lives||1,heal:C.heal||0,healR:1.6,dr:0,dodge:0,regen:0,slowImm:false,split:0,aura:0,boost:0};
+    cnt:C.cnt||1,lives:C.lives||1,heal:C.heal||0,healR:1.6,dr:0,dodge:0,regen:C.regen||0,slowImm:!!C.slowImm,split:0,aura:0,boost:0,para:C.para||0,zap:C.zap||null};
   for(let i=0;i<e;i++){const f=C.evo[i].fx;for(const k in f){if(k==='sp')s.sp*=f.sp;else s[k]=f[k];}}
   return s;
 }
+// Wellen-Upgrade: verstärkt die automatischen Wellen auf der GEGNERBAHN. Wellen-Stufe = Einheiten-Stufe der Wellen
+// (Evolution auf 5 und 10), dazu 1 Einheit mehr pro Welle je 2 Stufen.
+const waveCost=lane=>lane.waveLv>=ULV-1?0:Math.round(120*1.45**lane.waveLv);
 const upgCost=(lane,key)=>{const l=lane.ulv[key];if(l>=ULV-1)return 0;const k=2.5*1.28**l*(EVO_LV.includes(l+1)?1.5:1);return Math.round(CREEPS[key].cost*k);};
 function waveDef(n){
   const cyc=['imp','soldier','runner','crow','golem','knight','shaman','griffin'];
@@ -450,8 +474,8 @@ class Lane{
     this.tVer=0;this.path=[];this.updatePath();
     this.gold=CFG.startGold;this.inc=CFG.startInc;this.lives=g.opts.lives;
     this.st={kills:0,leaks:0,sent:0,sentGold:0,towerGold:0,unitGold:0,maxInc:this.inc};
-    this.lastLeak=-99;this.lastAirLeak=-99;this.armor={L:0,M:0,H:0,F:0};this.airMem=0;
-    this.ulv={};this.sentBy={};for(const k of CK){this.ulv[k]=0;this.sentBy[k]=0;}
+    this.lastLeak=-99;this.lastAirLeak=-99;this.waveLv=0;this.armor={L:0,M:0,H:0,F:0};this.airMem=0;
+    this.ulv={};this.sentBy={};for(const k of AK){this.ulv[k]=0;this.sentBy[k]=0;}
   }
   updatePath(){this.path=tracePath(this.f,this.bl,SPAWN);}
   canBuild(c,r){
@@ -517,12 +541,13 @@ class Lane{
   enqueue(key,o={}){
     const n=uStats(key,o.lv??0).cnt;
     for(let j=0;j<n;j++)this.queue.push({key,sender:o.sender??-1,hm:o.hm??1,lv:o.lv??0});
+    if(CREEPS[key].special&&this.side===0&&(o.sender??-1)>=0&&this.g.mode!=='demo')ui.toast(`Achtung: ${CREEPS[key].n} kommt auf deine Bahn!`,true);
   }
   spawn(q){
     const C=CREEPS[q.key],U=uStats(q.key,q.lv),col=GATE[(Math.random()*GATE.length)|0],i=idx(col,0),hp=Math.round(C.hp*q.hm*U.hp);
     this.creeps.push({id:UID++,key:q.key,lv:q.lv,a:C.a,air:!!C.air,gx:MIDC+.5+(Math.random()-.5)*1.2,x:col+.5,y:.5,cell:i,tc:i,hp,mhp:hp,sp:C.sp*U.sp,sz:C.sz,slow:0,slowT:0,sender:q.sender,
       ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,ang:Math.PI/2,hit:0,ht:0,pend:0,burn:0,burnT:0,born:this.time,dead:false,
-      col:U.col,evo:U.evo,lives:U.lives,bounty:Math.round(C.b*U.b),dr:U.dr,dodge:U.dodge,regen:U.regen,slowImm:U.slowImm,split:U.split,aura:U.aura,auraDr:0,heal:U.heal,healR:U.healR,boost:U.boost,boostT:0});
+      col:U.col,evo:U.evo,lives:U.lives,para:U.para,zap:U.zap,zt:1.5,bounty:Math.round(C.b*U.b),dr:U.dr,dodge:U.dodge,regen:U.regen,slowImm:U.slowImm,split:U.split,aura:U.aura,auraDr:0,heal:U.heal,healR:U.healR,boost:U.boost,boostT:0});
     if(q.x!=null){const k=this.creeps[this.creeps.length-1];k.x=q.x;k.y=q.y;k.cell=q.cell;k.tc=q.tc;}
     if(C.air)this.airMem+=hp/100;else this.armor[C.a]+=hp/100;
   }
@@ -616,9 +641,20 @@ class Lane{
       if(k.heal){k.ht-=dt;if(k.ht<=0){k.ht=1;let any=false;for(const o of this.creeps){if(!o.dead&&o.hp<o.mhp&&Math.hypot(o.x-k.x,o.y-k.y)<k.healR){o.hp=Math.min(o.mhp,o.hp+o.mhp*k.heal);any=true;}}if(any)this.fx.push({k:'heal',r:k.healR,x:k.x,y:k.y,t:0,life:.5});}}
       if(this.move(k,dt)){k.dead=true;died=true;this.leak(k);}
     }
+    // Lähmung: Saboteur lähmt alles in seiner Nähe, Sturmhexe blitzt die stärksten Türme lahm
+    for(const k of this.creeps){
+      if(k.dead)continue;
+      if(k.para){const r2=k.para*k.para;for(const t of this.towers)if(TOWERS[t.key].d&&(t.x-k.x)**2+(t.y-k.y)**2<=r2)t.stun=Math.max(t.stun||0,.3);}
+      if(k.zap){k.zt-=dt;if(k.zt<=0){
+        k.zt=k.zap.every;const r2=k.zap.r**2,d=t=>{const x=S(t);return x.dmg/x.rate;};
+        const c=this.towers.filter(t=>TOWERS[t.key].d&&(t.x-k.x)**2+(t.y-k.y)**2<=r2).sort((a,b)=>d(b)-d(a));
+        for(const t of c.slice(0,k.zap.n)){t.stun=Math.max(t.stun||0,k.zap.t);this.fx.push({k:'bolt',c:'#c79bff',x:k.x,y:k.y-.32,x2:t.x,y2:t.y,t:0,life:.4});}
+      }}
+    }
     for(const t of this.towers){
       if(t.flash>0)t.flash-=dt;
       const s=S(t);if(!s)continue;
+      if(t.stun>0){t.stun-=dt;continue;}
       t.cd-=dt;
       const r2=s.rng*s.rng,hits=k=>!k.dead&&(k.air?s.air:s.ground)&&(k.x-t.x)**2+(k.y-t.y)**2<=r2;
       if(s.aura){ // Eiszeit: Frostwelle auf alles im Umkreis
@@ -664,15 +700,15 @@ const AIP={
   // think = Sekunden zwischen Entscheidungen, share = Anteil Gold fürs Senden, uup/uThr = Einheiten-Upgrades (Chance, ab a+b·Stufe Sendungen),
   // uShare = höchstens dieser Anteil des Angriffsgolds geht in Upgrades, free = Gratis-Stufen auf jede gesendete Einheit,
   // inc = Income-Bonus, gold = Startgold-Bonus
-  leicht:{n:'Leicht',think:1.7,share:.28,counter:false,noise:.6,plan:[],burst:1,upg:.2,uup:0,uThr:[9,9],uShare:0,free:0,inc:0,gold:0,
+  leicht:{n:'Leicht',think:1.7,share:.28,counter:false,noise:.6,plan:[],burst:1,upg:.2,uup:0,uThr:[9,9],uShare:0,sp:0,wv:0,free:0,inc:0,gold:0,
     desc:'Baut kein Labyrinth und wertet keine Einheiten auf.'},
-  mittel:{n:'Mittel',think:.9,share:.4,counter:true,noise:.25,plan:[4,8,12,16],burst:2,upg:.35,uup:.45,uThr:[4,3],uShare:.25,free:0,inc:0,gold:0,
+  mittel:{n:'Mittel',think:.9,share:.4,counter:true,noise:.25,plan:[4,8,12,16],burst:2,upg:.35,uup:.45,uThr:[4,3],uShare:.25,sp:0,wv:.3,free:0,inc:0,gold:0,
     desc:'Baut ein einfaches Labyrinth und wertet ab und zu Einheiten auf.'},
-  schwer:{n:'Schwer',think:.45,share:.48,counter:true,noise:.08,plan:[3,6,9,12,15,18],burst:3,upg:.45,uup:.65,uThr:[3,2],uShare:.32,free:0,inc:0,gold:0,
+  schwer:{n:'Schwer',think:.45,share:.48,counter:true,noise:.08,plan:[3,6,9,12,15,18],burst:3,upg:.45,uup:.65,uThr:[3,2],uShare:.32,sp:.25,wv:.5,free:0,inc:0,gold:0,
     desc:'Langes Labyrinth, kontert gezielt, entwickelt Lieblingseinheiten.'},
-  experte:{n:'Experte',think:.32,share:.52,counter:true,noise:.04,plan:[3,6,9,12,15,18],burst:3,upg:.55,uup:.8,uThr:[2,2],uShare:.32,free:1,inc:.1,gold:20,
+  experte:{n:'Experte',think:.32,share:.52,counter:true,noise:.04,plan:[3,6,9,12,15,18],burst:3,upg:.55,uup:.8,uThr:[2,2],uShare:.32,sp:.45,wv:.7,free:1,inc:.1,gold:20,
     desc:'Seine Einheiten starten 1 Stufe höher, dazu 10 % mehr Income.'},
-  albtraum:{n:'Albtraum',think:.22,share:.55,counter:true,noise:.02,plan:[3,6,9,12,15,18],burst:4,upg:.6,uup:.9,uThr:[2,1],uShare:.32,free:2,inc:.2,gold:40,
+  albtraum:{n:'Albtraum',think:.22,share:.55,counter:true,noise:.02,plan:[3,6,9,12,15,18],burst:4,upg:.6,uup:.9,uThr:[2,1],uShare:.32,sp:.7,wv:.9,free:2,inc:.2,gold:40,
     desc:'Einheiten starten 2 Stufen höher, 20 % mehr Income, blitzschnell.'}
 };
 class AI{
@@ -706,11 +742,24 @@ class AI{
     const danger=L.time-L.lastLeak<6||L.creeps.some(k=>!k.dead&&(k.air?k.y>ROWS*.65:L.f[k.tc]<len*.3));
     const att=L.towers.reduce((n,t)=>n+(TOWERS[t.key].d?1:0),0);
     const off=L.st.sentGold+L.st.unitGold,share=off/Math.max(1,off+L.st.towerGold);
+    if(this.spPlan&&!danger)return this.offense(); // spart für ein Special
     if(!danger&&att>=3&&share<p.share)return this.offense();
     return this.defense(danger,att);
   }
+  pickSpecial(){
+    // Schwache Luftabwehr beim Gegner = Flieger; viel Income = die 5000er
+    let aa=0,gr=0;for(const t of this.E.towers){const s=S(t);if(!s)continue;const v=s.dmg/s.rate;if(s.air)aa+=v*this.covAir(t.c,t.r,s.rng)/7;if(s.ground)gr+=v;}
+    const air=aa<gr*.35,big=this.L.inc>=300;
+    return big?(air?'wyrm':'titan'):(air?'witch':'saboteur');
+  }
   offense(){
-    const L=this.L;if(!this.pick)this.pick=this.pickCreep();
+    const L=this.L;
+    if(!this.spPlan&&this.p.sp&&L.inc>=150&&L.time>240&&Math.random()<this.p.sp*.02)this.spPlan=this.pickSpecial();
+    if(this.spPlan){if(L.gold<CREEPS[this.spPlan].cost)return false;this.g.send(L,this.spPlan);this.spPlan=null;return true;}
+    // Wellen des Gegners verstärken
+    const wc=waveCost(L);
+    if(this.p.wv&&this.g.opts.waves&&wc&&L.inc>=40&&L.gold>=wc&&L.st.unitGold<(L.st.sentGold+L.st.unitGold)*(this.p.uShare+.1)&&Math.random()<this.p.wv*.1){this.g.upgradeWaves(L);return true;}
+    if(!this.pick)this.pick=this.pickCreep();
     // Eine Art, die schon oft geschickt wurde, aufwerten – dafür gezielt sparen
     if(!this.upPlan&&this.p.uup&&L.st.unitGold<(L.st.sentGold+L.st.unitGold)*this.p.uShare){ // Lieblingseinheit (am meisten geschickt) gezielt hochziehen
       let k=null,mx=-1;for(const c of CK)if(upgCost(L,c)&&L.sentBy[c]>mx){mx=L.sentBy[c];k=c;}
@@ -860,8 +909,8 @@ class Game{
       this.waveT-=dt;
       if(this.waveT<=0){
         this.waveN++;this.waveT+=CFG.waveEvery;const w=waveDef(this.waveN);
-        for(const l of this.L)if(!l.remote)for(let j=0;j<w.cnt;j++)l.enqueue(w.k,{hm:w.hm});
-        if(this.mode!=='demo')ui.toast(`Welle ${this.waveN}: ${w.cnt*(CREEPS[w.k].cnt||1)}× ${CREEPS[w.k].n}${CREEPS[w.k].air?' (Luft)':''}`);
+        for(const l of this.L)if(!l.remote){const wl=this.L[1-l.side].waveLv||0;for(let j=0;j<w.cnt+Math.floor(wl/2);j++)l.enqueue(w.k,{hm:w.hm,lv:wl});}
+        if(this.mode!=='demo'){const wl=this.L[1].waveLv||0,U=uStats(w.k,wl);ui.toast(`Welle ${this.waveN}: ${(w.cnt+Math.floor(wl/2))*U.cnt}× ${U.n}${CREEPS[w.k].air?' (Luft)':''}${wl?' · Stufe '+(wl+1):''}`);}
       }
     }
     for(const a of this.ai)a.update(dt);
@@ -877,10 +926,19 @@ class Game{
   send(lane,key){
     if(this.startIn>0)return 'Gleich geht es los';
     const C=CREEPS[key];if(lane.gold<C.cost)return 'Zu wenig Gold';
-    const lv=Math.min(ULV-1,lane.ulv[key]+(lane.freeLv||0));
+    const lv=C.special?0:Math.min(ULV-1,lane.ulv[key]+(lane.freeLv||0));
     lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=uStats(key,lv).cnt;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
     const o=this.L[1-lane.side];
     if(o.remote)net.send({t:'send',k:key,lv});else o.enqueue(key,{sender:lane.side,lv});
+    return null;
+  }
+  upgradeWaves(lane){
+    if(!this.opts.waves)return 'Neutrale Wellen sind ausgeschaltet';
+    const cost=waveCost(lane);
+    if(!cost)return 'Höchste Stufe erreicht';
+    if(lane.gold<cost)return 'Zu wenig Gold';
+    lane.gold-=cost;lane.waveLv++;lane.st.unitGold+=cost;
+    if(lane.side===1&&this.mode==='ai')ui.toast(`Die KI verstärkt deine Wellen: Stufe ${lane.waveLv+1}`,true);
     return null;
   }
   upgradeUnit(lane,key){
@@ -950,14 +1008,15 @@ const net={peer:null,conn:null,host:false,code:'',meAgain:false,themAgain:false,
 function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[(Math.random()*a.length)|0];return s;}
 function snap(L){
   const cr=[];
-  for(const k of L.creeps)cr.push(k.id,Math.round(k.x*100),Math.round(k.y*100),CK.indexOf(k.key),Math.round(k.hp/k.mhp*100),k.slowT>0?1:0,k.sender>=0?1:0,k.lv||0);
-  const m={t:'st',l:L.lives,g:Math.floor(L.gold),i:L.inc,cr,s:[L.st.kills,L.st.leaks,L.st.sent,L.st.maxInc]};
+  for(const k of L.creeps)cr.push(k.id,Math.round(k.x*100),Math.round(k.y*100),AK.indexOf(k.key),Math.round(k.hp/k.mhp*100),k.slowT>0?1:0,k.sender>=0?1:0,k.lv||0);
+  const m={t:'st',l:L.lives,g:Math.floor(L.gold),i:L.inc,wl:L.waveLv,cr,s:[L.st.kills,L.st.leaks,L.st.sent,L.st.maxInc]};
   net.twT-=CFG.snapEvery;
+  m.su=[];L.towers.forEach((t,i)=>{if(t.stun>0)m.su.push(i);});
   if(L.tVer!==net.lastTw||net.twT<=0){net.lastTw=L.tVer;net.twT=2;m.tw=[];for(const t of L.towers)m.tw.push(t.c,t.r,TK.indexOf(t.key),t.lv,t.path+1);}
   return m;
 }
 function applySnap(m){
-  const R=game.L[1];R.lives=m.l;R.gold=m.g;R.inc=m.i;R.st.kills=m.s[0];R.st.leaks=m.s[1];R.st.sent=m.s[2];R.st.maxInc=m.s[3];
+  const R=game.L[1];if((m.wl|0)>(R.waveLv||0))ui.toast(`Dein Gegner verstärkt deine Wellen: Stufe ${(m.wl|0)+1}`,true);R.waveLv=Math.min(ULV-1,m.wl|0);R.lives=m.l;R.gold=m.g;R.inc=m.i;R.st.kills=m.s[0];R.st.leaks=m.s[1];R.st.sent=m.s[2];R.st.maxInc=m.s[3];
   if(m.tw){
     R.towers=[];R.bl.fill(0);R.tAt.fill(null);
     for(let j=0;j<m.tw.length;j+=5){
@@ -967,12 +1026,13 @@ function applySnap(m){
     }
     computeField(R.bl,R.f);R.updatePath();
   }
+  for(const t of R.towers)t.stun=0;if(m.su)for(const i of m.su)if(R.towers[i])R.towers[i].stun=.3;
   const prev=new Map(R.creeps.map(k=>[k.id,k])),list=[];
   for(let j=0;j<m.cr.length;j+=8){
-    const id=m.cr[j],x=m.cr[j+1]/100,y=m.cr[j+2]/100,key=CK[m.cr[j+3]];if(!key)continue;
+    const id=m.cr[j],x=m.cr[j+1]/100,y=m.cr[j+2]/100,key=AK[m.cr[j+3]];if(!key)continue;
     let k=prev.get(id);
     if(k)prev.delete(id);else k={id,key,a:CREEPS[key].a,air:!!CREEPS[key].air,sz:CREEPS[key].sz,x,y,ang:Math.PI/2,hit:0,ox:(Math.random()-.5)*.22,oy:(Math.random()-.5)*.22,mhp:100};
-    k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;k.lv=Math.min(ULV-1,m.cr[j+7]|0);if(k.cl!==k.lv){const U=uStats(key,k.lv);k.cl=k.lv;k.col=U.col;k.evo=U.evo;k.aura=U.aura;k.heal=U.heal;k.healR=U.healR;}list.push(k);
+    k.nx=x;k.ny=y;k.hp=m.cr[j+4];k.slowT=m.cr[j+5];k.sender=m.cr[j+6]?0:-1;k.lv=Math.min(ULV-1,m.cr[j+7]|0);if(k.cl!==k.lv){const U=uStats(key,k.lv);k.cl=k.lv;k.col=U.col;k.evo=U.evo;k.aura=U.aura;k.heal=U.heal;k.healR=U.healR;k.para=U.para;}list.push(k);
   }
   for(const k of prev.values())if(k.hp<40)R.fx.push({k:'die',x:k.x,y:k.y-(k.air?.32:0),c:k.col||CREEPS[k.key].col,r:k.sz,t:0,life:.5});
   R.creeps=list;
@@ -992,7 +1052,7 @@ function onNet(m){
       else lobby.status('Verbunden. Der Gastgeber startet …');
       break;
     case 'go':if(!net.host)startPvp(m.o);break;
-    case 'send':if(game&&game.mode==='pvp'&&!game.over&&CREEPS[m.k])game.L[0].enqueue(m.k,{sender:1,lv:Math.max(0,Math.min(ULV-1,m.lv|0))});break;
+    case 'send':if(game&&game.mode==='pvp'&&!game.over&&CREEPS[m.k])game.L[0].enqueue(m.k,{sender:1,lv:CREEPS[m.k].special?0:Math.max(0,Math.min(ULV-1,m.lv|0))});break;
     case 'leak':if(game&&game.mode==='pvp'&&!game.over)game.L[0].lives+=(m.n|0);break;
     case 'st':if(game&&game.mode==='pvp')applySnap(m);break;
     case 'lose':if(game&&game.mode==='pvp')game.finish(true);break;
@@ -1128,19 +1188,21 @@ function creepShape(c,a,x,y,r,ang){
   else poly(c,x,y,r*1.05,8,Math.PI/8);
 }
 function drawCreep(c,k,x,y,s,tm){
-  const C=CREEPS[k.key],lv=k.lv||0,evo=k.evo||0,col=k.col||C.col,r=Math.min(s*.5,C.sz*s*(1+lv*.03)*(1+evo*.06)),a=C.a,detail=s>=14,air=!!C.air,tt=tm*3+(k.id||0);
+  const C=CREEPS[k.key],lv=k.lv||0,evo=k.evo||0,col=k.col||C.col,r=Math.min(C.special?s*.72:s*.5,C.sz*s*(1+lv*.03)*(1+evo*.06)*(C.special?1.3:1)),a=C.a,detail=s>=14,air=!!C.air,tt=tm*3+(k.id||0);
   if(air){ // Flieger: Schatten am Boden, Körper in der Luft, schlagende Flügel
     c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x+r*.25,y+r*.85,r*.75,r*.28,0,0,Math.PI*2);c.fill();
     y-=s*.32;
-    const fl=.55+.45*Math.sin(tm*(k.key==='dragon'?7:13)+(k.id||0)),ws=k.key==='dragon'?1.9:k.key==='griffin'?1.6:1.4;
+    const fl=.55+.45*Math.sin(tm*(k.key==='wyrm'?4:k.key==='dragon'?7:13)+(k.id||0)),ws=k.key==='wyrm'?2.5:k.key==='dragon'?1.9:k.key==='griffin'?1.6:k.key==='witch'?0:1.4;
     const ex=Math.cos(k.ang),ey=Math.sin(k.ang),px=-ey,py=ex;
-    c.fillStyle=k.key==='griffin'?'#f3e6c4':k.key==='dragon'?'#7e2621':'#2f2c3b';
+    c.fillStyle=k.key==='griffin'?'#f3e6c4':k.key==='dragon'?'#7e2621':k.key==='wyrm'?'#170f22':'#2f2c3b';
+    if(k.key==='witch'){c.strokeStyle='#8a5a30';c.lineWidth=Math.max(1.5,s*.07);c.beginPath();c.moveTo(x-Math.cos(k.ang)*r*1.4,y-Math.sin(k.ang)*r*1.4);c.lineTo(x+Math.cos(k.ang)*r*.9,y+Math.sin(k.ang)*r*.9);c.stroke();}
     for(const sd of [-1,1]){c.beginPath();c.moveTo(x+px*r*.4*sd,y+py*r*.4*sd);c.lineTo(x+px*r*ws*sd*fl-ex*r*.5,y+py*r*ws*sd*fl-ey*r*.5);c.lineTo(x-ex*r*.7+px*r*.3*sd,y-ey*r*.7+py*r*.3*sd);c.closePath();c.fill();}
   }else{
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+r*.12,y+r*.62,r*.95,r*.42,0,0,Math.PI*2);c.fill();
   }
   if(k.sender>=0&&detail){circ(c,x,y,r*1.28);c.strokeStyle=k.sideCol;c.lineWidth=Math.max(1,s*.05);c.stroke();}
   if(k.heal&&detail){c.strokeStyle='rgba(95,211,138,.35)';c.lineWidth=1;circ(c,x,y,(k.healR||1.6)*s*.5+Math.sin(tm*4)*2);c.stroke();}
+  if(k.para&&detail){circ(c,x,y,k.para*s);c.fillStyle='rgba(150,90,220,.1)';c.fill();c.save();c.setLineDash([4,4]);c.strokeStyle='rgba(190,140,255,.55)';c.lineWidth=1.5;c.stroke();c.restore();}
   if(k.aura&&detail){circ(c,x,y,s*1.8);c.fillStyle='rgba(255,224,138,.07)';c.fill();c.strokeStyle='rgba(255,224,138,.35)';c.lineWidth=1;c.stroke();}
   if(evo===2){circ(c,x,y-(air?s*.32:0),r*(1.55+Math.sin(tt)*.08));c.fillStyle=col;c.globalAlpha=.22;c.fill();c.globalAlpha=1;}
   const bob=a==='L'&&!air?Math.sin(tm*12+k.id)*r*.08:0;y+=bob;
@@ -1155,6 +1217,11 @@ function drawCreep(c,k,x,y,s,tm){
     if(k.key==='runner'){c.strokeStyle='rgba(255,217,74,.55)';c.lineWidth=1.5;for(const o of [-.4,.4]){c.beginPath();c.moveTo(x-ex*r*1.2+px*r*o,y-ey*r*1.2+py*r*o);c.lineTo(x-ex*r*2+px*r*o,y-ey*r*2+py*r*o);c.stroke();}}
     if(k.key==='knight'){c.strokeStyle='#5a6070';c.lineWidth=Math.max(1,s*.04);c.beginPath();c.moveTo(x-px*r*.6,y-py*r*.6);c.lineTo(x+px*r*.6,y+py*r*.6);c.stroke();}
     if(k.key==='shaman'){c.strokeStyle='#8a5a30';c.lineWidth=Math.max(1,s*.05);c.beginPath();c.moveTo(x+px*r*1.1,y+py*r*1.1);c.lineTo(x+px*r*1.1+ex*r*.9,y+py*r*1.1+ey*r*.9);c.stroke();circ(c,x+px*r*1.1+ex*r*.95,y+py*r*1.1+ey*r*.95,r*.18);c.fillStyle='#9ff0b8';c.fill();}
+    if(k.key==='titan'){c.strokeStyle=`rgba(255,140,60,${.55+.35*Math.sin(tt)})`;c.lineWidth=Math.max(1.5,s*.06);c.beginPath();c.moveTo(x-r*.6,y-r*.1);c.lineTo(x-r*.2,y+r*.15);c.lineTo(x-r*.35,y+r*.5);c.moveTo(x+r*.55,y-r*.3);c.lineTo(x+r*.2,y);c.lineTo(x+r*.4,y+r*.35);c.stroke();
+      c.fillStyle='#2e2723';for(const sd of [-1,1]){c.beginPath();c.moveTo(x+sd*r*.55,y-r*.55);c.lineTo(x+sd*r*1.05,y-r*.95);c.lineTo(x+sd*r*.85,y-r*.35);c.fill();}}
+    if(k.key==='saboteur'){c.fillStyle='#231a36';c.beginPath();c.arc(x,y,r*1.05,Math.PI*1.05,Math.PI*1.95);c.lineTo(x,y-r*1.45);c.closePath();c.fill();}
+    if(k.key==='witch'){c.fillStyle='#2b1846';c.beginPath();c.moveTo(x-r*.9,y-r*.55);c.lineTo(x+r*.9,y-r*.55);c.lineTo(x+r*.15,y-r*1.7);c.closePath();c.fill();if(Math.sin(tt*2)>.3){c.fillStyle='#d6b4ff';circ(c,x+Math.cos(tt*3)*r*1.1,y+Math.sin(tt*3)*r*.8,Math.max(1,r*.12));c.fill();}}
+    if(k.key==='wyrm'){c.fillStyle='#ff4d6d';for(const sd of [-1,1]){circ(c,x+ex*r*.42+px*r*.3*sd,y+ey*r*.42+py*r*.3*sd,r*.12);c.fill();}c.fillStyle='#d9c9a3';for(const sd of [-1,1]){c.beginPath();c.moveTo(x+px*r*.4*sd,y+py*r*.4*sd-r*.5);c.lineTo(x+px*r*.75*sd,y+py*r*.75*sd-r*1.15);c.lineTo(x+px*r*.15*sd,y+py*r*.15*sd-r*.7);c.fill();}}
     if(k.key==='crow'||k.key==='griffin'){c.fillStyle='#f0a531';c.beginPath();c.moveTo(x+ex*r*1.25,y+ey*r*1.25);c.lineTo(x+ex*r*.8+px*r*.2,y+ey*r*.8+py*r*.2);c.lineTo(x+ex*r*.8-px*r*.2,y+ey*r*.8-py*r*.2);c.fill();}
     if(k.key==='dragon'){c.fillStyle='#ffd27a';for(const sd of [-1,1]){c.beginPath();c.moveTo(x-ex*r*.1+px*r*.45*sd,y-ey*r*.1+py*r*.45*sd);c.lineTo(x-ex*r*.7+px*r*.6*sd,y-ey*r*.7+py*r*.6*sd);c.lineTo(x-ex*r*.25+px*r*.25*sd,y-ey*r*.25+py*r*.25*sd);c.fill();}}
   }
@@ -1171,7 +1238,8 @@ function drawCreep(c,k,x,y,s,tm){
     c.fillStyle='#1b1916';c.font=`700 ${fs}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(lv+1),x,py+.5);c.textBaseline='alphabetic';
   }
   const hf=k.hp/k.mhp;
-  if(hf<.999){const w=Math.max(10,r*2.2),hh=Math.max(2,s*.08),bx=x-w/2,by=y-r-hh-3;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(bx-1,by-1,w+2,hh+2);c.fillStyle=hf>.5?'#7be06a':hf>.25?'#f0c24b':'#ff5a4e';c.fillRect(bx,by,w*Math.max(0,hf),hh);}
+  if(C.special&&detail&&!k.icon){c.fillStyle='#fff';c.font=`700 ${Math.max(10,Math.round(s*.34))}px Barlow,system-ui,sans-serif`;c.textAlign='center';c.fillText(Math.max(0,Math.ceil(hf*100))+' %',x,y-r-s*.32);}
+  if(!k.icon&&(hf<.999||C.special)){const w=Math.max(10,r*(C.special?2.6:2.2)),hh=Math.max(2,s*(C.special?.13:.08)),bx=x-w/2,by=y-r-hh-3;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(bx-1,by-1,w+2,hh+2);c.fillStyle=hf>.5?'#7be06a':hf>.25?'#f0c24b':'#ff5a4e';c.fillRect(bx,by,w*Math.max(0,hf),hh);}
 }
 function drawShot(c,sh,x,y,s){
   const a=sh.a||0;
@@ -1190,7 +1258,7 @@ function drawFx(c,e,ox,oy,s,big){
   else if(e.k==='shard'){c.globalAlpha=(1-p)*.8;circ(c,x,y,e.r*s*(.3+p*.7));c.fillStyle='rgba(166,226,255,.25)';c.fill();c.strokeStyle='#e9f9ff';c.lineWidth=1.5;c.stroke();}
   else if(e.k==='pulse'){c.globalAlpha=(1-p)*.7;circ(c,x,y,e.r*s*(.2+p*.8));c.fillStyle='rgba(166,226,255,.12)';c.fill();c.strokeStyle='#bfeaff';c.lineWidth=2;c.stroke();}
   else if(e.k==='bolt'){
-    const x2=ox+e.x2*s,y2=oy+e.y2*s;c.globalAlpha=1-p;c.strokeStyle='#dff3ff';c.lineWidth=Math.max(1.5,s*.07);c.beginPath();c.moveTo(x,y);
+    const x2=ox+e.x2*s,y2=oy+e.y2*s;c.globalAlpha=1-p;c.strokeStyle=e.c||'#dff3ff';c.lineWidth=Math.max(1.5,s*.07);c.beginPath();c.moveTo(x,y);
     for(let i=1;i<4;i++){const f=i/4;c.lineTo(x+(x2-x)*f+(Math.random()-.5)*s*.3,y+(y2-y)*f+(Math.random()-.5)*s*.3);}c.lineTo(x2,y2);c.stroke();
   }
   else if(e.k==='die'){c.globalAlpha=1-p;c.fillStyle=e.c;for(let i=0;i<7;i++){const a=i/7*6.283+e.x,d=s*(.1+p*.5);circ(c,x+Math.cos(a)*d,y+Math.sin(a)*d,Math.max(1,s*e.r*.3*(1-p)));c.fill();}}
@@ -1203,8 +1271,14 @@ function drawFx(c,e,ox,oy,s,big){
 function iconCanvas(el,kind,key,lv=0){
   const d=Math.min(2,window.devicePixelRatio||1),w=el.clientWidth||34;el.width=w*d;el.height=w*d;
   const c=el.getContext('2d');c.scale(d,d);
+  if(kind==='w'){
+    c.fillStyle='#6b5132';c.fillRect(w*.2,w*.08,w*.07,w*.84);
+    c.fillStyle='#c0392b';c.beginPath();c.moveTo(w*.27,w*.12);c.lineTo(w*.86,w*.12);c.lineTo(w*.74,w*.36);c.lineTo(w*.86,w*.6);c.lineTo(w*.27,w*.6);c.closePath();c.fill();
+    c.strokeStyle='#f0c24b';c.lineWidth=Math.max(1.5,w*.06);for(let i=0;i<Math.min(3,1+Math.floor(lv/3));i++){c.beginPath();c.moveTo(w*.38,w*(.2+i*.12));c.lineTo(w*.52,w*(.29+i*.12));c.lineTo(w*.66,w*(.2+i*.12));c.stroke();}
+    return;
+  }
   if(kind==='t')drawTower(c,key,1,w/2,w/2+1,w*.95,-.6,0,0);
-  else{const air=CREEPS[key].air,U=uStats(key,lv),sc=Math.min(w*1.55,w*(air?.32:.42)/CREEPS[key].sz)/(1+U.evo*.12);drawCreep(c,{key,lv:0,evo:U.evo,col:U.col,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1+(air?sc*.2:0)+(U.evo?sc*.08:0),sc,0);}
+  else{const air=CREEPS[key].air,U=uStats(key,lv),sc=Math.min(w*1.55,w*(air?.32:.42)/CREEPS[key].sz)/(1+U.evo*.12)/(CREEPS[key].special?1.5:1);drawCreep(c,{key,icon:true,lv:0,evo:U.evo,col:U.col,ang:Math.PI/2,hp:1,mhp:1,sender:-1,id:0,hit:0,slowT:0},w/2,w/2+1+(air?sc*.2:0)+(U.evo?sc*.08:0),sc,0);}
 }
 
 /* =====================================================================
@@ -1244,6 +1318,7 @@ function drawPath(p,R,col,dash,tm){
 }
 function drawLane(L,R,mine,tm){
   const s=R.s,ox=R.x,oy=R.y,big=s>=14;
+  ctx.save();ctx.beginPath();ctx.rect(ox,oy-s,COLS*s,ROWS*s+s);ctx.clip(); // nichts ragt in die Nachbarbahn
   ctx.drawImage(laneBg(L.side,s),ox,oy,COLS*s,ROWS*s);
   drawPath(L.path,R,'rgba(255,236,190,.4)',true,tm);
   let anyAir=false;for(const k of L.creeps)if(k.air&&!k.dead){anyAir=true;break;}
@@ -1254,7 +1329,13 @@ function drawLane(L,R,mine,tm){
   if(mine&&ghost&&ghost.path)drawPath(ghost.path,R,ghost.ok?'rgba(150,215,255,.75)':'rgba(255,95,85,.7)',false,tm);
   const sel=mine?selT:null,ss=sel?S(sel):null;
   if(ss){circ(ctx,ox+sel.x*s,oy+sel.y*s,ss.rng*s);ctx.fillStyle=ss.ground?'rgba(255,255,255,.08)':'rgba(143,211,255,.1)';ctx.fill();ctx.strokeStyle=ss.ground?'rgba(255,255,255,.5)':'rgba(143,211,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
-  for(const t of L.towers)drawTower(ctx,t.key,t.lv,ox+t.x*s,oy+t.y*s,s,t.ang,t.flash||0,tm,t.path);
+  for(const t of L.towers){
+    drawTower(ctx,t.key,t.lv,ox+t.x*s,oy+t.y*s,s,t.ang,t.flash||0,tm,t.path);
+    if(t.stun>0){ // gelähmt
+      const x=ox+t.x*s,y=oy+t.y*s;ctx.fillStyle='rgba(70,40,110,.55)';rr(ctx,x-s*.45,y-s*.45,s*.9,s*.9,s*.12);ctx.fill();
+      ctx.strokeStyle='#d6b4ff';ctx.lineWidth=Math.max(1.2,s*.06);ctx.beginPath();const a=tm*6+t.x;for(let i=0;i<4;i++){const q=a+i*1.6;ctx.lineTo(x+Math.cos(q)*s*.3,y+Math.sin(q)*s*.3);}ctx.stroke();
+    }
+  }
   if(sel){ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(ctx,ox+sel.c*s+1,oy+sel.r*s+1,s-2,s-2,s*.15);ctx.stroke();}
   const sideCol=L.side===0?COL.opp:COL.me;
   for(const k of L.creeps){if(k.dead||k.air)continue;k.sideCol=sideCol;drawCreep(ctx,k,ox+(k.x+k.ox)*s,oy+(k.y+k.oy)*s,s,tm);}
@@ -1267,6 +1348,7 @@ function drawLane(L,R,mine,tm){
     ctx.globalAlpha=.6;drawTower(ctx,ghost.key,1,gx,gy,s,-Math.PI/2,0,tm);ctx.globalAlpha=1;
     if(!ghost.ok){ctx.fillStyle='rgba(255,70,60,.35)';ctx.fillRect(ox+ghost.c*s,oy+ghost.r*s,s,s);}
   }
+  ctx.restore();
 }
 function render(){
   const g=game||demo;
@@ -1302,13 +1384,17 @@ const ui={
     for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].cost);el.classList.toggle('on',buildSel===k);}
     for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',me.gold<CREEPS[el.dataset.s].cost);
     for(const el of document.querySelectorAll('[data-u]')){const c=upgCost(me,el.dataset.u);el.classList.toggle('off',!c||me.gold<c);}
+    for(const el of document.querySelectorAll('[data-w]')){const c=waveCost(me);el.classList.toggle('off',!game.opts.waves||!c||me.gold<c);}
     if(selT)this.info(false);
   },
   cards(){
     $('#pBuild .cards').innerHTML=TK.map((k,i)=>`<button class="card${TOWERS[k].air&&!TOWERS[k].ground?' air':''}" data-b="${k}"><span class="ar">${i+1}</span><canvas data-ic="t:${k}"></canvas><span class="nm">${TOWERS[k].sn}</span><span class="cs">${TOWERS[k].cost}</span></button>`).join('');
     const me=game?game.L[0]:null,lvOf=k=>me?me.ulv[k]:0;
     $('#pUpg .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),U=uStats(k,l),c=me?upgCost(me,k):Math.round(C.cost*2.5),evoNext=EVO_LV.includes(l+1);
-      return `<button class="card${C.air?' air':''}${evoNext?' evo':''}" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${evoNext?'<em class="ev">Evo</em>':`<b class="lvl">${l+1}</b>`}</span></button>`;}).join('');
+      return `<button class="card${C.air?' air':''}${evoNext?' evo':''}" data-u="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs${c?'':' max'}">${c||'Max.'}${evoNext?'<em class="ev">Evo</em>':`<b class="lvl">${l+1}</b>`}</span></button>`;}).join('')+(()=>{
+      const wl=me?me.waveLv:0,wc=me?waveCost(me):120,off=game&&!game.opts.waves,evoNext=EVO_LV.includes(wl+1);
+      return `<button class="card${evoNext?' evo':''}" data-w="1"><span class="ar">W</span><canvas data-ic="w:wave:${wl}"></canvas><span class="nm">Wellen</span><span class="cs${wc&&!off?'':' max'}">${off?'aus':wc||'Max.'}${off?'':evoNext?'<em class="ev">Evo</em>':`<b class="lvl">${wl+1}</b>`}</span></button>`;})();
+    $('#pSpec .cards').innerHTML=SK.map(k=>{const C=CREEPS[k];return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost.toLocaleString('de-DE')}<em>+${C.inc}</em></span><span class="inf">${C.si}</span></button>`;}).join('');
     $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),U=uStats(k,l);return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span>${U.cnt>1?`<span class="cn">×${U.cnt}</span>`:''}<canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${l?`<b class="lvl">${l+1}</b>`:''}</span></button>`;}).join('');
     this.icons();
   },
@@ -1320,7 +1406,7 @@ const ui={
   },
   panel(){
     const inf=!!selT;
-    $('#pInfo').hidden=!inf;$('#pBuild').hidden=inf||tab!=='build';$('#pSend').hidden=inf||tab!=='send';$('#pUpg').hidden=inf||tab!=='upg';
+    $('#pInfo').hidden=!inf;$('#pBuild').hidden=inf||tab!=='build';$('#pSend').hidden=inf||tab!=='send';$('#pUpg').hidden=inf||tab!=='upg';$('#pSpec').hidden=inf||tab!=='spec';
     if(inf)this.info(true);else this.icons();
   },
   info(full){
@@ -1400,6 +1486,7 @@ function helpTables(){
   $('#tMx').innerHTML=`<thead><tr><th>Schaden</th>${A.map(a=>`<th>${ARMOR[a]}</th>`).join('')}</tr></thead><tbody>${Object.keys(DMG).map(d=>`<tr><td><span class="dmgdot" style="background:${DMG[d].c}"></span>${DMG[d].n}</td>${A.map(a=>{const v=MULT[d][a];return `<td class="${v>1.2?'hi':v<.75?'lo':''}">${Math.round(v*100)} %</td>`;}).join('')}</tr>`).join('')}</tbody>`;
   $('#tTw').innerHTML=`<thead><tr><th>Turm</th><th>Kosten</th><th>Schaden</th><th>Art</th><th>Trifft</th><th>Pfade ab Stufe 10</th></tr></thead><tbody>${TK.map(k=>{const T=TOWERS[k];return `<tr><td>${T.n}</td><td>${T.cost}</td><td>${T.dmg||'–'}</td><td>${T.d?DMG[T.d].n:'–'}</td><td>${!T.d?'–':T.air&&T.ground?'Boden, Luft':T.air?'Luft':'Boden'}</td><td>${T.paths?T.paths.map(p=>p.n).join(' / '):'–'}</td></tr>`;}).join('')}</tbody>`;
   $('#tCr').innerHTML=`<thead><tr><th>Einheit</th><th>Kosten</th><th>Income</th><th>Leben</th><th>Rüstung</th><th>Tempo</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}${C.cnt?' ×'+C.cnt:''}${C.air?' (Luft)':''}</td><td>${C.cost}</td><td>+${C.inc}</td><td>${C.hp}</td><td>${ARMOR[C.a]}</td><td>${C.sp.toLocaleString('de-DE')}</td></tr>`;}).join('')}</tbody>`;
+  $('#tSpec').innerHTML=`<thead><tr><th>Special</th><th>Kosten</th><th>Leben</th><th>Fähigkeit</th></tr></thead><tbody>${SK.map(k=>{const C=CREEPS[k];return `<tr><td><b>${C.n}</b>${C.air?' (Luft)':''}</td><td>${C.cost.toLocaleString('de-DE')}</td><td>${C.hp.toLocaleString('de-DE')}</td><td>${C.info}, kostet ${C.lives} Leben</td></tr>`;}).join('')}</tbody>`;
   $('#tEvo').innerHTML=`<thead><tr><th>Einheit</th><th>Stufe 5</th><th>Stufe 10</th></tr></thead><tbody>${CK.map(k=>{const C=CREEPS[k];return `<tr><td>${C.n}</td>${C.evo.map(e=>`<td><b>${e.n}</b><br>${e.info}</td>`).join('')}</tr>`;}).join('')}</tbody>`;
 }
 
@@ -1441,8 +1528,15 @@ const endDrag=e=>{drag=false;if(e.pointerType!=='mouse')ghost=null;};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')ghost=null;});
 $('#pBuild').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;buildSel=buildSel===b.dataset.b?null:b.dataset.b;selT=null;ghost=null;ui.hud();});
-$('#pSend').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!game||game.over)return;const err=game.send(game.L[0],b.dataset.s);if(err)ui.toast(err,true);else{b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');ui.hud();}});
+const onSend=e=>{const b=e.target.closest('[data-s]');if(!b||!game||game.over)return;const k=b.dataset.s,err=game.send(game.L[0],k);if(err)ui.toast(err,true);else{b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');if(CREEPS[k].special)ui.toast(`${CREEPS[k].n} ist unterwegs!`);ui.hud();}};
+$('#pSend').addEventListener('click',onSend);$('#pSpec').addEventListener('click',onSend);
 $('#pUpg').addEventListener('click',e=>{
+  const w=e.target.closest('[data-w]');
+  if(w&&game&&!game.over){
+    const err=game.upgradeWaves(game.L[0]);if(err){ui.toast(err,true);return;}
+    const wl=game.L[0].waveLv;ui.toast(`Gegner-Wellen jetzt Stufe ${wl+1}${EVO_LV.includes(wl)?' – sie entwickeln sich!':''}, ${Math.floor(wl/2)} Einheiten mehr pro Welle`);
+    ui.cards();ui.panel();ui.hud();return;
+  }
   const b=e.target.closest('[data-u]');if(!b||!game||game.over)return;
   const k=b.dataset.u,err=game.upgradeUnit(game.L[0],k);
   if(err){ui.toast(err,true);return;}
@@ -1486,6 +1580,7 @@ window.addEventListener('keydown',e=>{
   if(k>='1'&&k<='6'){buildSel=TK[+k-1];selT=null;ui.tab('build');ui.hud();}
   else if(k==='escape'){buildSel=null;ghost=null;select(null);}
   const si='qwertzuiopü'.indexOf(k);if(si>=0){const err=game.send(game.L[0],CK[si]);if(err)ui.toast(err,true);}
+  const sp='7890'.indexOf(k);if(sp>=0){const err=game.send(game.L[0],SK[sp]);if(err)ui.toast(err,true);}
   if(selT&&k==='a'&&selT.lv!==PATHLV){const err=game.L[0].upgrade(selT);if(err)ui.toast(err,true);ui.info(true);}
   if(selT&&(k==='v'||k==='delete')){game.L[0].sell(selT);select(null);}
 });
@@ -1512,7 +1607,7 @@ function boot(data){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layout();ui.icons();});
   requestAnimationFrame(frame);
 }
-window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,Lane,AI,Game,computeField,snap,applySnap,uStats,upgCost,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
+window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,waveCost,Lane,AI,Game,computeField,snap,applySnap,uStats,SK,AK,upgCost,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
 window.claude?.hot?.snapshot?.(()=>({set:SET}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
