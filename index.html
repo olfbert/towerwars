@@ -287,7 +287,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <li><b>Aufbau-Modus:</b> Du startest mit 25.000 Gold und hast 1:30 Bauphase, in der weder Einheiten noch Wellen kommen und Verkaufen alles zurückgibt. Senden geht erst danach, Einheiten und Wellen aufwerten schon vorher. Gegen die KI startest du mit einem Tipp auf die Zeit oben früher.</li>
       <li><b>Wellen verstärken:</b> Die letzte Karte unter „Aufwerten“ macht die automatischen Wellen auf der Gegnerbahn stärker: Ihre Einheiten steigen mit auf (Evolution auf Stufe 5 und 10), und alle 2 Stufen kommt eine Einheit mehr pro Welle.</li>
       <li><b>Specials:</b> Sehr teure Einzelstücke. Urzeit-Titan und Weltendrache halten so viel aus, dass erst 10 bis 20 Türme auf Höchststufe sie stoppen. Saboteur und Sturmhexe lähmen Türme: Gelähmte Türme sind lila und schießen nicht. Gegen den Saboteur helfen Türme mit großer Reichweite.</li>
-      <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker, bis Stufe 10: je Stufe 22 % mehr Leben und etwas mehr Tempo. Auf Stufe 5 und 10 entwickelt sie sich weiter, mit neuem Namen, neuem Aussehen und einer Fähigkeit (Tabelle unten). Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
+      <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker, bis Stufe 10: je Stufe 40 % mehr Leben und etwas mehr Tempo. Dafür kostet sie beim Senden je Stufe 25 % mehr und bringt entsprechend mehr Income. Auf Stufe 5 und 10 entwickelt sie sich weiter, mit neuem Namen, neuem Aussehen und einer Fähigkeit (Tabelle unten). Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
       <li><b>Fehlkauf:</b> Ein Turm, der jünger als 5 Sekunden und nicht ausgebaut ist, wird voll erstattet. Sonst gibt es 75 %.</li>
     </ol>
     <h3>Schaden gegen Rüstung</h3>
@@ -315,7 +315,7 @@ const COLS=11, ROWS=21, N=COLS*ROWS, GOAL=ROWS-1, MIDC=5;
 const idx=(c,r)=>r*COLS+c;
 const SPAWN=idx(MIDC,0);
 const GATE=[MIDC-1,MIDC,MIDC+1]; // Starttor oben und Burgtor unten: je 3 Felder in der Mitte
-const CFG={startGold:60,startInc:10,incEvery:12,waveFirst:30,waveEvery:35,refund:.75,undo:5,gap:.3,neutralHp:.4,snapEvery:.12,buildGold:25000,buildTime:90,buildFirstWave:15};
+const CFG={startGold:60,startInc:10,incEvery:12,waveFirst:30,waveEvery:35,refund:.75,undo:5,gap:.3,neutralHp:.4,snapEvery:.12,buildGold:25000,buildTime:90,buildFirstWave:15,splIn:.35,splOut:.4,chainFall:.7};
 const SET={diff:'mittel',waves:true,steal:true,lives:30,mode:'classic'};
 const REC={};
 const ARMOR={L:'Leicht',M:'Mittel',H:'Schwer',F:'Befestigt'};
@@ -324,30 +324,31 @@ const MULT={P:{L:1.5,M:1,H:.6,F:.5},N:{L:1,M:1.5,H:.8,F:.6},M:{L:.8,M:.8,H:1.75,
 // Türme: Grundwerte gelten für Stufe 1. Bis Stufe 10 wächst jeder Turm nach GROW,
 // auf Stufe 10 wählt man einen von zwei Pfaden (Stufe 11–15, Effekt je Pfadstufe k = 1…5).
 const MAXLV=15,PATHLV=10;
-const GROW={dmg:1.32,rng:.04,rate:.98,slow:.015,spl:.03,cost:1.3};
+// Schaden wächst bis Stufe 5 kräftig (dmg), danach gebremst (dmg2), damit hohe Stufen nicht alles wegfegen
+const GROW={dmg:1.25,dmg2:1.07,dmgKnee:4,rng:.015,rate:.985,slow:.015,spl:.015,cost:1.3};
 const TOWERS={
   wall:{n:'Mauer',sn:'Mauer',d:null,cost:2,role:'Billiger Block fürs Labyrinth'},
   arrow:{n:'Pfeilturm',sn:'Pfeil',d:'P',cost:10,dmg:12,rng:2.6,rate:.5,ps:11,air:true,ground:true,role:'Schnell, trifft Boden und Luft',
-    paths:[{n:'Scharfschütze',info:'viel mehr Schaden und Reichweite',fx:(s,k)=>{s.dmg*=1+.45*k;s.rng+=.25*k;}},
-           {n:'Salve',info:'trifft mehrere Ziele zugleich',fx:(s,k)=>{s.multi=1+Math.ceil(k/1.5);s.dmg*=1+.1*k;}}]},
+    paths:[{n:'Scharfschütze',info:'viel mehr Schaden und Reichweite',fx:(s,k)=>{s.dmg*=1+.18*k;s.rng+=.08*k;}},
+           {n:'Salve',info:'trifft mehrere Ziele zugleich',fx:(s,k)=>{s.multi=1+Math.ceil(k/2.5);s.dmg*=.6+.06*k;}}]},
   frost:{n:'Frostturm',sn:'Frost',d:'N',cost:18,dmg:14,rng:2.4,rate:.8,slow:.35,st:1.4,ps:8,air:false,ground:true,role:'Verlangsamt Bodentruppen',
-    paths:[{n:'Eiszeit',info:'Frostwelle trifft alles im Umkreis, auch Flieger',fx:(s,k)=>{s.aura=true;s.air=true;s.slow=Math.min(.75,s.slow+.04*k);s.dmg*=.8+.25*k;}},
-           {n:'Splitter',info:'Eissplitter mit Flächenschaden',fx:(s,k)=>{s.spl=.7+.12*k;s.dmg*=1+.4*k;}}]},
+    paths:[{n:'Eiszeit',info:'Frostwelle trifft alles im Umkreis, auch Flieger',fx:(s,k)=>{s.aura=true;s.air=true;s.slow=Math.min(.7,s.slow+.03*k);s.dmg*=.5+.08*k;}},
+           {n:'Splitter',info:'Eissplitter mit Flächenschaden',fx:(s,k)=>{s.spl=.45+.05*k;s.dmg*=1+.08*k;}}]},
   magic:{n:'Magieturm',sn:'Magie',d:'M',cost:25,dmg:55,rng:2.8,rate:1.4,ps:7,air:true,ground:true,role:'Starker Einzelschuss, Boden und Luft',
-    paths:[{n:'Arkan',info:'gewaltiger Einzelschaden',fx:(s,k)=>{s.dmg*=1+.6*k;}},
-           {n:'Kettenblitz',info:'Blitz springt auf weitere Gegner',fx:(s,k)=>{s.chain=1+k;s.dmg*=1+.12*k;}}]},
+    paths:[{n:'Arkan',info:'gewaltiger Einzelschaden',fx:(s,k)=>{s.dmg*=1+.25*k;}},
+           {n:'Kettenblitz',info:'Blitz springt auf weitere Gegner',fx:(s,k)=>{s.chain=1+Math.ceil(k/2);s.dmg*=.8+.04*k;}}]},
   cannon:{n:'Kanone',sn:'Kanone',d:'S',cost:30,dmg:36,rng:3,rate:1.7,spl:1.1,ps:6,air:false,ground:true,role:'Flächenschaden am Boden',
-    paths:[{n:'Mörser',info:'riesige Reichweite und Explosion',fx:(s,k)=>{s.spl+=.22*k;s.rng+=.45*k;s.dmg*=1+.3*k;}},
-           {n:'Brandbombe',info:'setzt Gegner 3 s in Brand',fx:(s,k)=>{s.burn=.3+.08*k;s.dmg*=1+.2*k;}}]},
+    paths:[{n:'Mörser',info:'riesige Reichweite und Explosion',fx:(s,k)=>{s.spl+=.06*k;s.rng+=.13*k;s.dmg*=1+.08*k;}},
+           {n:'Brandbombe',info:'setzt Gegner 3 s in Brand',fx:(s,k)=>{s.burn=.15+.04*k;s.dmg*=1+.06*k;}}]},
   ballista:{n:'Balliste',sn:'Balliste',d:'P',cost:22,dmg:40,rng:3.4,rate:.9,ps:14,air:true,ground:false,airBonus:1.5,role:'Luftabwehr, 50 % mehr Schaden gegen Flieger',
-    paths:[{n:'Flak',info:'Splitterbolzen treffen mehrere Flieger',fx:(s,k)=>{s.spl=.8+.15*k;s.dmg*=1+.2*k;}},
-           {n:'Harpune',info:'trifft auch Bodentruppen, mehr Schaden',fx:(s,k)=>{s.ground=true;s.dmg*=1+.3*k;s.rng+=.15*k;}}]}
+    paths:[{n:'Flak',info:'Splitterbolzen treffen mehrere Flieger',fx:(s,k)=>{s.spl=.6+.08*k;s.dmg*=1+.08*k;}},
+           {n:'Harpune',info:'trifft auch Bodentruppen, mehr Schaden',fx:(s,k)=>{s.ground=true;s.dmg*=1+.15*k;s.rng+=.1*k;}}]}
 };
 const TK=Object.keys(TOWERS);
 function tStats(key,lv,path){
   const T=TOWERS[key];if(!T.d)return null;
   const b=Math.min(lv,PATHLV)-1;
-  const s={dmg:T.dmg*GROW.dmg**b,rng:T.rng+GROW.rng*b,rate:T.rate*GROW.rate**b,slow:T.slow?Math.min(.7,T.slow+GROW.slow*b):0,st:T.st||0,
+  const s={dmg:T.dmg*GROW.dmg**Math.min(b,GROW.dmgKnee)*GROW.dmg2**Math.max(0,b-GROW.dmgKnee),rng:T.rng+GROW.rng*b,rate:T.rate*GROW.rate**b,slow:T.slow?Math.min(.7,T.slow+GROW.slow*b):0,st:T.st||0,
     spl:T.spl?T.spl+GROW.spl*b:0,air:T.air,ground:T.ground,ab:T.airBonus||1,multi:1,chain:0,burn:0,aura:false};
   if(path>=0&&lv>PATHLV)T.paths[path].fx(s,lv-PATHLV);
   s.dmg=Math.round(s.dmg);
@@ -367,7 +368,7 @@ const CREEPS={
     evo:[{n:'Renner',col:'#ffb81f',info:'sprintet nach jedem Treffer',fx:{boost:.5}},{n:'Blitz',col:'#9fe8ff',info:'Sprint, weicht 25 % der Geschosse aus',fx:{boost:.6,dodge:.25}}]},
   crow:{n:'Krähen',a:'L',hp:45,sp:1.6,cost:15,inc:3,b:1,sz:.2,col:'#5b5670',cnt:3,air:true,
     evo:[{n:'Raben',col:'#3c3850',info:'4 pro Sendung',fx:{cnt:4}},{n:'Geier',col:'#4b6aa8',info:'5 pro Sendung, weichen 20 % aus',fx:{cnt:5,dodge:.2}}]},
-  swarm:{n:'Schwarm',a:'L',hp:55,sp:1.9,cost:22,inc:4,b:1,sz:.19,col:'#78e3cb',cnt:6,
+  swarm:{n:'Schwarm',a:'L',hp:90,sp:1.9,cost:28,inc:5,b:1,sz:.19,col:'#78e3cb',cnt:6,
     evo:[{n:'Wespen',col:'#e8c84a',info:'8 pro Sendung',fx:{cnt:8}},{n:'Brut',col:'#a06ae8',info:'10 pro Sendung, heilen sich 3 %/s',fx:{cnt:10,regen:.03}}]},
   golem:{n:'Golem',a:'H',hp:480,sp:.85,cost:25,inc:5,b:4,sz:.36,col:'#a3927c',
     evo:[{n:'Erzgolem',col:'#8a8072',info:'heilt sich 1 %/s',fx:{regen:.01}},{n:'Titan',col:'#6d7385',info:'heilt sich 2,5 %/s, nicht zu bremsen',fx:{regen:.025,slowImm:true}}]},
@@ -384,13 +385,13 @@ const CREEPS={
 };
 // Specials: sehr teure Einzelstücke, nicht aufwertbar. para = lähmt Türme im Umkreis, zap = lähmt regelmäßig die stärksten Türme
 Object.assign(CREEPS,{
-  saboteur:{n:'Saboteur',a:'M',hp:60000,sp:.7,cost:1500,inc:30,b:150,sz:.34,col:'#4b3a6b',special:true,lives:4,para:2.2,
+  saboteur:{n:'Saboteur',a:'M',hp:7000,sp:.7,cost:1500,inc:30,b:150,sz:.34,col:'#4b3a6b',special:true,lives:4,para:2.2,
     si:'Lähmt Türme in seiner Nähe',info:'Lähmt alle Türme in 2 Feldern Umkreis'},
-  witch:{n:'Sturmhexe',a:'L',hp:24000,sp:.55,cost:2500,inc:50,b:250,sz:.3,col:'#7b4bb5',air:true,special:true,lives:4,zap:{r:4,n:3,t:5,every:4},
+  witch:{n:'Sturmhexe',a:'L',hp:4800,sp:.55,cost:2500,inc:50,b:250,sz:.3,col:'#7b4bb5',air:true,special:true,lives:4,zap:{r:4,n:3,t:5,every:4},
     si:'Fliegt, blitzt die stärksten Türme lahm',info:'Fliegt, lähmt alle 4 s die 3 stärksten Türme für 5 s'},
-  titan:{n:'Urzeit-Titan',a:'F',hp:700000,sp:.42,cost:5000,inc:100,b:500,sz:.5,col:'#5d4e45',special:true,lives:10,slowImm:true,
+  titan:{n:'Urzeit-Titan',a:'F',hp:55000,sp:.42,cost:5000,inc:100,b:500,sz:.5,col:'#5d4e45',special:true,lives:10,slowImm:true,
     si:'Gewaltig zäh, nicht zu bremsen',info:'Riesige Lebenspunkte, nicht zu bremsen'},
-  wyrm:{n:'Weltendrache',a:'H',hp:420000,sp:.35,cost:5000,inc:100,b:500,sz:.5,col:'#2b1e3d',air:true,special:true,lives:10,
+  wyrm:{n:'Weltendrache',a:'H',hp:66000,sp:.35,cost:5000,inc:100,b:500,sz:.5,col:'#2b1e3d',air:true,special:true,lives:10,
     si:'Riesenflieger mit enorm viel Leben',info:'Riesenflieger, nur starke Luftabwehr hält ihn'}
 });
 const AK=Object.keys(CREEPS),CK=AK.filter(k=>!CREEPS[k].special),SK=AK.filter(k=>CREEPS[k].special);
@@ -399,10 +400,14 @@ const AK=Object.keys(CREEPS),CK=AK.filter(k=>!CREEPS[k].special),SK=AK.filter(k=
 // Einheiten-Stufen: lv 0…9 = Stufe 1…10. Evolution auf Stufe 5 (lv 4) und 10 (lv 9).
 // Je Stufe +22 % Leben, +1,5 % Tempo, +15 % Kopfgeld; Evolution gibt zusätzlich Leben.
 const ULV=10,EVO_LV=[4,9];
+const UG={hp:1.4,sp:.015,b:1.25,cost:1.25}; // Zuwachs je Einheiten-Stufe: Leben, Tempo, Kopfgeld, Sende-Kosten/Income
+// Sendepreis und Income steigen mit der gekauften Stufe (Gratis-Stufen der KI zählen nicht)
+const sendCost=(lane,key)=>{const C=CREEPS[key];return C.special?C.cost:Math.round(C.cost*UG.cost**lane.ulv[key]);};
+const sendInc=(lane,key)=>{const C=CREEPS[key];return C.special?C.inc:Math.round(C.inc*UG.cost**lane.ulv[key]);};
 const evoOf=lv=>lv>=EVO_LV[1]?2:lv>=EVO_LV[0]?1:0;
 function uStats(key,lv){
   const C=CREEPS[key],e=evoOf(lv);
-  const s={n:e?C.evo[e-1].n:C.n,col:e?C.evo[e-1].col:C.col,evo:e,hp:1.22**lv*(e===2?1.3:e===1?1.15:1),sp:1+.015*lv,b:1.15**lv,
+  const s={n:e?C.evo[e-1].n:C.n,col:e?C.evo[e-1].col:C.col,evo:e,hp:UG.hp**lv*(e===2?1.3:e===1?1.15:1),sp:1+UG.sp*lv,b:UG.b**lv,
     cnt:C.cnt||1,lives:C.lives||1,heal:C.heal||0,healR:1.6,dr:0,dodge:0,regen:C.regen||0,slowImm:!!C.slowImm,split:0,aura:0,boost:0,para:C.para||0,zap:C.zap||null};
   for(let i=0;i<e;i++){const f=C.evo[i].fx;for(const k in f){if(k==='sp')s.sp*=f.sp;else s[k]=f[k];}}
   return s;
@@ -612,7 +617,7 @@ class Lane{
         if(!ok(k))continue;const d=Math.hypot(k.x-s.tx,k.y-s.ty);if(d>s.spl)continue;
         if(s.slow)slowIt(k,s.slow,s.st);
         if(s.burn){k.burn=Math.max(k.burn,s.dmg*s.burn);k.burnT=3;k.burnFrom=s.from;}
-        this.damage(k,s.dmg*(d<s.spl*.45?1:.6),s.d,s.from,s.ab);
+        this.damage(k,s.dmg*(d<s.spl*CFG.splIn?1:CFG.splOut),s.d,s.from,s.ab);
       }
       this.fx.push({k:s.key==='frost'?'shard':s.key==='ballista'?'flak':'boom',x:s.tx,y:s.ty,r:s.spl,t:0,life:.35});
     }else if(!s.tk.dead){
@@ -624,7 +629,7 @@ class Lane{
       if(s.chain){ // Kettenblitz: springt auf den nächsten Gegner, jeweils 80 % Schaden
         let last=k,dmg=s.dmg;const done=new Set([k]);
         for(let j=0;j<s.chain;j++){
-          dmg*=.8;let nb=null,nd=2.9;
+          dmg*=CFG.chainFall;let nb=null,nd=2.9;
           for(const o of this.creeps){if(!ok(o)||done.has(o))continue;const d2=(o.x-last.x)**2+(o.y-last.y)**2;if(d2<nd){nd=d2;nb=o;}}
           if(!nb)break;
           this.fx.push({k:'bolt',x:last.x,y:last.y-(last.air?.32:0),x2:nb.x,y2:nb.y-(nb.air?.32:0),t:0,life:.25});
@@ -775,14 +780,14 @@ class AI{
       if(k){const l=L.ulv[k];if(L.sentBy[k]>=this.p.uThr[0]+this.p.uThr[1]*l&&Math.random()<this.p.uup)this.upPlan=k;}
     }
     if(this.upPlan){const uc=upgCost(L,this.upPlan);if(!uc)this.upPlan=null;else{if(L.gold<uc)return false;this.g.upgradeUnit(L,this.upPlan);this.upPlan=null;return true;}}
-    const C=CREEPS[this.pick],n=Math.max(1,Math.min(6,Math.floor(L.inc/(C.cost*.8))));
-    if(L.gold<C.cost*n)return false;
+    const cost=sendCost(L,this.pick),n=Math.max(1,Math.min(6,Math.floor(L.inc/(cost*.8))));
+    if(L.gold<cost*n)return false;
     for(let i=0;i<n;i++)this.g.send(L,this.pick);
     this.pick=null;return true;
   }
   pickCreep(){
     const L=this.L,E=this.E,p=this.p,lim=Math.max(L.inc*1.6,12);
-    const aff=CK.filter(k=>CREEPS[k].cost<=lim);
+    const aff=CK.filter(k=>sendCost(L,k)<=lim);if(!aff.length)aff.push('imp');
     if(!p.counter)return aff[(Math.random()*aff.length)|0];
     // Gegnerische Abwehr getrennt nach Boden und Luft
     const G={P:1,N:1,M:1,S:1},A={P:1,N:1,M:1,S:1};
@@ -795,7 +800,7 @@ class AI{
     let best=aff[0],bv=-1;
     for(const k of aff){
       const C=CREEPS[k],D=C.air?A:G;let e=0;for(const d in D)e+=D[d]*MULT[d][C.a];
-      const U=uStats(k,Math.min(ULV-1,L.ulv[k]+(L.freeLv||0)));let v=(C.hp*U.hp*U.cnt/Math.max(.3,1-U.dr)/(1-U.dodge)/e)/C.cost*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
+      const U=uStats(k,Math.min(ULV-1,L.ulv[k]+(L.freeLv||0)));let v=(C.hp*U.hp*U.cnt/Math.max(.3,1-U.dr)/(1-U.dodge)/e)/sendCost(L,k)*(1+Math.random()*p.noise*2)+C.inc/C.cost*.4;
       if(C.air)v*=lenRatio;
       if(v>bv){bv=v;best=k;}
     }
@@ -937,9 +942,9 @@ class Game{
   send(lane,key){
     if(this.startIn>0)return 'Gleich geht es los';
     if(this.buildT>0)return 'Senden geht erst nach der Bauphase';
-    const C=CREEPS[key];if(lane.gold<C.cost)return 'Zu wenig Gold';
+    const C=CREEPS[key],cost=sendCost(lane,key),inc=sendInc(lane,key);if(lane.gold<cost)return 'Zu wenig Gold';
     const lv=C.special?0:Math.min(ULV-1,lane.ulv[key]+(lane.freeLv||0));
-    lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=uStats(key,lv).cnt;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
+    lane.gold-=cost;lane.inc+=inc;lane.st.sent+=uStats(key,lv).cnt;lane.st.sentGold+=cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
     const o=this.L[1-lane.side];
     if(o.remote)net.send({t:'send',k:key,lv});else o.enqueue(key,{sender:lane.side,lv});
     return null;
@@ -1395,7 +1400,7 @@ const ui={
     else if(game.opts.waves){setTxt($('#hWaveL'),'Welle '+(game.waveN+1)+' in');setTxt($('#hWaveT'),fmtT(game.waveT+Math.max(0,game.startIn)));}
     else{setTxt($('#hWaveL'),'Spielzeit');setTxt($('#hWaveT'),fmtT(game.t));}
     for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].cost);el.classList.toggle('on',buildSel===k);}
-    for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',game.buildT>0||me.gold<CREEPS[el.dataset.s].cost);
+    for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',game.buildT>0||me.gold<sendCost(me,el.dataset.s));
     $('#hMid').classList.toggle('skip',game.buildT>0&&game.mode==='ai');
     for(const el of document.querySelectorAll('[data-u]')){const c=upgCost(me,el.dataset.u);el.classList.toggle('off',!c||me.gold<c);}
     for(const el of document.querySelectorAll('[data-w]')){const c=waveCost(me);el.classList.toggle('off',!game.opts.waves||!c||me.gold<c);}
@@ -1409,7 +1414,7 @@ const ui={
       const wl=me?me.waveLv:0,wc=me?waveCost(me):120,off=game&&!game.opts.waves,evoNext=EVO_LV.includes(wl+1);
       return `<button class="card${evoNext?' evo':''}" data-w="1"><span class="ar">W</span><canvas data-ic="w:wave:${wl}"></canvas><span class="nm">Wellen</span><span class="cs${wc&&!off?'':' max'}">${off?'aus':wc||'Max.'}${off?'':evoNext?'<em class="ev">Evo</em>':`<b class="lvl">${wl+1}</b>`}</span></button>`;})();
     $('#pSpec .cards').innerHTML=SK.map(k=>{const C=CREEPS[k];return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span><canvas data-ic="c:${k}"></canvas><span class="nm">${C.n}</span><span class="cs">${C.cost.toLocaleString('de-DE')}<em>+${C.inc}</em></span><span class="inf">${C.si}</span></button>`;}).join('');
-    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),U=uStats(k,l);return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span>${U.cnt>1?`<span class="cn">×${U.cnt}</span>`:''}<canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs">${C.cost}<em>+${C.inc}</em>${l?`<b class="lvl">${l+1}</b>`:''}</span></button>`;}).join('');
+    $('#pSend .cards').innerHTML=CK.map(k=>{const C=CREEPS[k],l=lvOf(k),U=uStats(k,l);return `<button class="card${C.air?' air':''}" data-s="${k}"><span class="ar">${ARMOR[C.a].slice(0,1)}</span>${U.cnt>1?`<span class="cn">×${U.cnt}</span>`:''}<canvas data-ic="c:${k}:${l}"></canvas><span class="nm">${U.n}</span><span class="cs">${me?sendCost(me,k):C.cost}<em>+${me?sendInc(me,k):C.inc}</em>${l?`<b class="lvl">${l+1}</b>`:''}</span></button>`;}).join('');
     this.icons();
   },
   icons(){for(const el of document.querySelectorAll('canvas[data-ic]')){if(!el.offsetParent)continue;const [kd,k,l]=el.dataset.ic.split(':');iconCanvas(el,kd,k,+(l||0));}},
@@ -1627,7 +1632,7 @@ function boot(data){
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layout();ui.icons();});
   requestAnimationFrame(frame);
 }
-window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,waveCost,Lane,AI,Game,computeField,snap,applySnap,uStats,SK,AK,upgCost,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
+window.LTW={get game(){return game;},get demo(){return demo;},startGame,toMenu,CFG,GROW,UG,sendCost,sendInc,waveCost,Lane,AI,Game,computeField,snap,applySnap,uStats,SK,AK,upgCost,tStats,upCost,TOWERS,CREEPS,N,COLS,ROWS};
 window.claude?.hot?.snapshot?.(()=>({set:SET}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
