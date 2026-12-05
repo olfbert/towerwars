@@ -55,7 +55,8 @@ body.ingame #panel{display:block}
 .ibtn:active{transform:translateY(1px)}
 #stage{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 50% 40%,#25221e,#151311)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);padding:7px 14px;border-radius:10px;background:rgba(20,18,16,.92);border:1px solid var(--line);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:92%}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);padding:7px 14px;border-radius:10px;background:rgba(20,18,16,.92);border:1px solid var(--line);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:normal;text-align:center;width:max-content;max-width:92%;line-height:1.3}
+#hMid.skip{cursor:pointer;padding:2px 8px;border-radius:8px;background:rgba(240,194,75,.14);box-shadow:inset 0 0 0 1px rgba(240,194,75,.4)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.bad{border-color:#8a3a33;color:#ffc2bb}
 @media (max-width:430px){#hOppName{display:none}.side{gap:7px}#hud{gap:6px;padding:6px 8px}.bar{width:34px}}
@@ -67,7 +68,7 @@ body.ingame #panel{display:block}
     <span class="stat gold" id="hGoldBox" title="Gold"><svg viewBox="0 0 16 16"><ellipse cx="8" cy="9.5" rx="6" ry="3.6" fill="#b88a22"/><ellipse cx="8" cy="7.5" rx="6" ry="3.6" fill="var(--gold)"/><ellipse cx="8" cy="7.5" rx="3.2" ry="1.6" fill="#ffe08a"/></svg><b id="hGold">0</b></span>
     <span class="stat inc" title="Income je Auszahlung"><b id="hInc">+10</b><span class="bar"><i id="hIncBar"></i></span></span>
   </div>
-  <div class="mid"><span id="hWaveL">Welle 0</span><b id="hWaveT">0:30</b></div>
+  <div class="mid" id="hMid"><span id="hWaveL">Welle 0</span><b id="hWaveT">0:30</b></div>
   <div class="side opp">
     <span class="tag" id="hOppName">KI</span>
     <span class="stat" title="Leben des Gegners"><svg viewBox="0 0 16 16"><path d="M8 14.2 2.3 8.6A3.4 3.4 0 0 1 8 4a3.4 3.4 0 0 1 5.7 4.6Z" fill="var(--red)"/></svg><b id="oLives">30</b></span>
@@ -169,6 +170,7 @@ body.ingame #panel{display:block}
 .sheet h3{margin:0 0 6px;font:700 15px/1.2 var(--ui);color:var(--mute)}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px;border-radius:12px;background:#1f1c19;border:1px solid var(--line);margin-bottom:8px}
 .seg button{height:38px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:13px;padding:0 1px;cursor:pointer}
+.seg.seg2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg button.on{background:var(--panel2);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
 .rowj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .join{display:flex;gap:6px}
@@ -210,6 +212,11 @@ table.mx thead th{color:var(--mute);font-weight:600}
     <p>Bau ein Labyrinth, schick Einheiten auf die Gegnerbahn und lass dein Income wachsen. Im Hintergrund spielen zwei KIs.</p>
   </div>
   <div class="sheet">
+    <div>
+      <h3>Spielmodus</h3>
+      <div class="seg seg2" id="modeSeg"><button data-m="classic">Klassisch</button><button data-m="build">Aufbau</button></div>
+      <p class="rec" id="modeDesc"></p>
+    </div>
     <div>
       <h3>Gegen die KI</h3>
       <div class="seg" id="diffSeg"><button data-v="leicht">Leicht</button><button data-v="mittel">Mittel</button><button data-v="schwer">Schwer</button><button data-v="experte">Experte</button><button data-v="albtraum">Albtraum</button></div>
@@ -277,6 +284,7 @@ table.mx thead th{color:var(--mute);font-weight:600}
       <li><b>Konter:</b> Schadensart gegen Rüstungsart entscheidet. Die Tabelle zeigt den Faktor.</li>
       <li><b>Türme ausbauen:</b> Jeder Turm geht bis Stufe 15. Auf Stufe 10 wählst du einen von zwei Pfaden mit Sonderfähigkeit, zum Beispiel Mehrfachschuss, Kettenblitz, Brand oder Frostwelle. Die Zahl am Turm zeigt die Stufe.</li>
       <li><b>Luft:</b> Krähen, Greif und Drache fliegen geradeaus über das Labyrinth zur Burg. Nur Pfeilturm, Magieturm und Balliste treffen sie, der Frostturm mit dem Pfad Eiszeit auch. Die Balliste macht gegen Flieger 50 % mehr Schaden.</li>
+      <li><b>Aufbau-Modus:</b> Du startest mit 25.000 Gold und hast 1:30 Bauphase, in der weder Einheiten noch Wellen kommen und Verkaufen alles zurückgibt. Senden geht erst danach, Einheiten und Wellen aufwerten schon vorher. Gegen die KI startest du mit einem Tipp auf die Zeit oben früher.</li>
       <li><b>Wellen verstärken:</b> Die letzte Karte unter „Aufwerten“ macht die automatischen Wellen auf der Gegnerbahn stärker: Ihre Einheiten steigen mit auf (Evolution auf Stufe 5 und 10), und alle 2 Stufen kommt eine Einheit mehr pro Welle.</li>
       <li><b>Specials:</b> Sehr teure Einzelstücke. Urzeit-Titan und Weltendrache halten so viel aus, dass erst 10 bis 20 Türme auf Höchststufe sie stoppen. Saboteur und Sturmhexe lähmen Türme: Gelähmte Türme sind lila und schießen nicht. Gegen den Saboteur helfen Türme mit großer Reichweite.</li>
       <li><b>Aufwerten:</b> Unter „Aufwerten“ machst du eine Einheitenart dauerhaft stärker, bis Stufe 10: je Stufe 22 % mehr Leben und etwas mehr Tempo. Auf Stufe 5 und 10 entwickelt sie sich weiter, mit neuem Namen, neuem Aussehen und einer Fähigkeit (Tabelle unten). Dafür bekommt der Verteidiger mehr Kopfgeld.</li>
@@ -302,13 +310,13 @@ table.mx thead th{color:var(--mute);font-weight:600}
 /* =====================================================================
    KONFIGURATION – alle Spielwerte an einer Stelle
    ===================================================================== */
-const VERSION='ltw-0.5';
+const VERSION='ltw-0.6';
 const COLS=11, ROWS=21, N=COLS*ROWS, GOAL=ROWS-1, MIDC=5;
 const idx=(c,r)=>r*COLS+c;
 const SPAWN=idx(MIDC,0);
 const GATE=[MIDC-1,MIDC,MIDC+1]; // Starttor oben und Burgtor unten: je 3 Felder in der Mitte
-const CFG={startGold:60,startInc:10,incEvery:12,waveFirst:30,waveEvery:35,refund:.75,undo:5,gap:.3,neutralHp:.4,snapEvery:.12};
-const SET={diff:'mittel',waves:true,steal:true,lives:30};
+const CFG={startGold:60,startInc:10,incEvery:12,waveFirst:30,waveEvery:35,refund:.75,undo:5,gap:.3,neutralHp:.4,snapEvery:.12,buildGold:25000,buildTime:90,buildFirstWave:15};
+const SET={diff:'mittel',waves:true,steal:true,lives:30,mode:'classic'};
 const REC={};
 const ARMOR={L:'Leicht',M:'Mittel',H:'Schwer',F:'Befestigt'};
 const DMG={P:{n:'Stich',c:'#f2c14e'},N:{n:'Normal',c:'#a6e2ff'},M:{n:'Magie',c:'#c79bff'},S:{n:'Belagerung',c:'#ff8f45'}};
@@ -472,7 +480,7 @@ class Lane{
     this.towers=[];this.creeps=[];this.shots=[];this.fx=[];this.queue=[];this.splits=[];this.qT=0;
     this.f=new Float64Array(N);this.tmp=new Float64Array(N);computeField(this.bl,this.f);
     this.tVer=0;this.path=[];this.updatePath();
-    this.gold=CFG.startGold;this.inc=CFG.startInc;this.lives=g.opts.lives;
+    this.gold=g.opts.build?CFG.buildGold:CFG.startGold;this.inc=CFG.startInc;this.lives=g.opts.lives;
     this.st={kills:0,leaks:0,sent:0,sentGold:0,towerGold:0,unitGold:0,maxInc:this.inc};
     this.lastLeak=-99;this.lastAirLeak=-99;this.waveLv=0;this.armor={L:0,M:0,H:0,F:0};this.airMem=0;
     this.ulv={};this.sentBy={};for(const k of AK){this.ulv[k]=0;this.sentBy[k]=0;}
@@ -511,7 +519,7 @@ class Lane{
     this.fx.push({k:'up',x:t.x,y:t.y,t:0,life:.6});
     return null;
   }
-  sellValue(t){return(this.time-t.born<CFG.undo&&t.lv===1)?t.spent:Math.floor(t.spent*CFG.refund);}
+  sellValue(t){return(this.g.buildT>0||this.time-t.born<CFG.undo&&t.lv===1)?t.spent:Math.floor(t.spent*CFG.refund);} // in der Bauphase alles zurück
   sell(t){
     const v=this.sellValue(t);this.gold+=v;this.st.towerGold-=t.spent;
     this.towers.splice(this.towers.indexOf(t),1);
@@ -627,7 +635,7 @@ class Lane{
   }
   update(dt){
     this.time+=dt;
-    if(this.queue.length){this.qT-=dt;if(this.qT<=0){const q=this.queue.shift();this.spawn(q);this.qT=CREEPS[q.key].cnt?.14:CFG.gap;}}
+    if(this.queue.length&&!(this.g.buildT>0)){this.qT-=dt;if(this.qT<=0){const q=this.queue.shift();this.spawn(q);this.qT=CREEPS[q.key].cnt?.14:CFG.gap;}}
     let died=false;
     // Schutzaura (Paladin/Kreuzritter): Nachbarn nehmen weniger Schaden
     const auras=this.creeps.filter(k=>k.aura&&!k.dead);
@@ -742,6 +750,7 @@ class AI{
     const danger=L.time-L.lastLeak<6||L.creeps.some(k=>!k.dead&&(k.air?k.y>ROWS*.65:L.f[k.tc]<len*.3));
     const att=L.towers.reduce((n,t)=>n+(TOWERS[t.key].d?1:0),0);
     const off=L.st.sentGold+L.st.unitGold,share=off/Math.max(1,off+L.st.towerGold);
+    if(this.g.buildT>0)return this.defense(false,att); // Bauphase: nur bauen
     if(this.spPlan&&!danger)return this.offense(); // spart für ein Special
     if(!danger&&att>=3&&share<p.share)return this.offense();
     return this.defense(danger,att);
@@ -895,17 +904,19 @@ class Game{
   constructor(mode,opts){
     this.mode=mode;this.opts=opts;this.t=0;this.speed=1;this.paused=false;this.over=false;this.startIn=mode==='demo'?0:3;
     this.L=[new Lane(this,0,'Du'),new Lane(this,1,mode==='pvp'?'Gegner':'KI')];
-    this.incT=CFG.incEvery;this.waveN=0;this.waveT=CFG.waveFirst;this.snapT=0;this.ai=[];
+    this.incT=CFG.incEvery;this.waveN=0;this.waveT=opts.build?CFG.buildFirstWave:CFG.waveFirst;this.snapT=0;this.ai=[];
+    this.buildT=opts.build?CFG.buildTime:0; // Aufbau-Modus: Bauphase ohne Gegner
     if(mode==='ai')this.ai.push(new AI(this,1,opts.diff));
     if(mode==='demo'){this.ai.push(new AI(this,0,'schwer'),new AI(this,1,'experte'));this.L[0].name='KI Blau';this.L[1].name='KI Rot';}
     if(mode==='pvp')this.L[1].remote=true;
   }
   step(dt){
     if(this.startIn>0){this.startIn-=dt;return;}
+    if(this.buildT>0){this.buildT-=dt;if(this.buildT<=0&&this.mode!=='demo')ui.toast('Bauphase vorbei: Die Gegner kommen!',true,2500);}
     this.t+=dt;
     this.incT-=dt;
     if(this.incT<=0){this.incT+=CFG.incEvery;for(const l of this.L)if(!l.remote)l.gold+=Math.round(l.inc*(1+(l.incBonus||0)));if(this.mode!=='demo')ui.paid();}
-    if(this.opts.waves){
+    if(this.opts.waves&&!(this.buildT>0)){
       this.waveT-=dt;
       if(this.waveT<=0){
         this.waveN++;this.waveT+=CFG.waveEvery;const w=waveDef(this.waveN);
@@ -925,6 +936,7 @@ class Game{
   }
   send(lane,key){
     if(this.startIn>0)return 'Gleich geht es los';
+    if(this.buildT>0)return 'Senden geht erst nach der Bauphase';
     const C=CREEPS[key];if(lane.gold<C.cost)return 'Zu wenig Gold';
     const lv=C.special?0:Math.min(ULV-1,lane.ulv[key]+(lane.freeLv||0));
     lane.gold-=C.cost;lane.inc+=C.inc;lane.st.sent+=uStats(key,lv).cnt;lane.st.sentGold+=C.cost;lane.st.maxInc=Math.max(lane.st.maxInc,lane.inc);lane.sentBy[key]++;
@@ -956,7 +968,7 @@ class Game{
   finish(win,why){
     if(this.over)return;this.over=true;
     if(this.mode==='pvp'&&!win&&why!=='net')net.send({t:'lose'});
-    if(this.mode==='ai'){const r=REC[this.opts.diff]||(REC[this.opts.diff]={w:0,l:0});win?r.w++:r.l++;DB.set('rec',REC);}
+    if(this.mode==='ai'){const rk=this.opts.diff+(this.opts.build?':aufbau':''),r=REC[rk]||(REC[rk]={w:0,l:0});win?r.w++:r.l++;DB.set('rec',REC);}
     ui.end(win,why);
   }
 }
@@ -1048,7 +1060,7 @@ function onNet(m){
   switch(m.t){
     case 'hi':
       if(m.v!==VERSION){lobby.fail('Dein Mitspieler hat eine andere Spielversion.');return;}
-      if(net.host){const o={waves:SET.waves,steal:SET.steal,lives:SET.lives};net.send({t:'go',o});startPvp(o);}
+      if(net.host){const o={waves:SET.waves,steal:SET.steal,lives:SET.lives,build:SET.mode==='build'};net.send({t:'go',o});startPvp(o);}
       else lobby.status('Verbunden. Der Gastgeber startet …');
       break;
     case 'go':if(!net.host)startPvp(m.o);break;
@@ -1067,7 +1079,7 @@ function onNetClose(){
   if(game&&game.mode==='pvp'){if(!game.over)game.finish(false,'net');else document.getElementById('endNote').textContent='Verbindung beendet.';}
   else if(!lobbyEl.hidden)lobby.fail('Verbindung getrennt.');
 }
-function rematch(){const o={waves:SET.waves,steal:SET.steal,lives:SET.lives};net.send({t:'go',o});startPvp(o);}
+function rematch(){const o={waves:SET.waves,steal:SET.steal,lives:SET.lives,build:SET.mode==='build'};net.send({t:'go',o});startPvp(o);}
 
 /* =====================================================================
    SPEICHER – Einstellungen und Bilanz in IndexedDB (optional)
@@ -1294,12 +1306,12 @@ function layout(){
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   bgCache.clear();
   const g=game||demo,pad=10,gap=10,cap=22;
-  let top=pad,bot=H-pad;
+  let top=pad,bot=H-pad,anchor=false;
   if(g&&g.mode==='demo'&&!$('#menu').hidden){
     // Demo im Menü: in die Lücke zwischen Titel und Menükarte setzen
     const sr=stage.getBoundingClientRect(),t=$('.mtitle').getBoundingClientRect(),sh=$('.sheet').getBoundingClientRect();
     const a=t.bottom-sr.top+8,b=sh.top-sr.top-8;
-    if(b-a-cap>=150){top=a;bot=b;}
+    if(b-a-cap>=150){top=a;bot=b;}else{top=Math.max(pad,a);anchor=true;} // sonst direkt unter dem Titel beginnen
   }
   const AH=bot-top;
   const eq=Math.floor(Math.min((W-pad*2-gap)/(2*COLS),(AH-cap)/ROWS));
@@ -1307,7 +1319,7 @@ function layout(){
   if(eq>=26||eq>=big*.85||(g&&g.mode==='demo')){big=small=Math.max(6,eq);eqMode=true;}
   else small=Math.floor(Math.min(big*.52,(W-pad*2-gap-COLS*big)/COLS));
   const bw=COLS*big,sw=COLS*small,x0=Math.round((W-bw-gap-sw)/2);
-  const by=Math.round(top+(eqMode?(AH-ROWS*big-cap)/2:(AH-ROWS*big)/2));
+  const by=anchor?Math.round(top):Math.round(top+(eqMode?(AH-ROWS*big-cap)/2:(AH-ROWS*big)/2));
   LY={W,H,eq:eqMode,big:{x:x0,y:by,s:big},small:{x:x0+bw+gap,y:by,s:small}};
 }
 function drawPath(p,R,col,dash,tm){
@@ -1372,17 +1384,19 @@ const fmtT=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%6
 const setTxt=(el,v)=>{v=String(v);if(el.textContent!==v)el.textContent=v;};
 const ui={
   tt:0,
-  toast(msg,bad){const el=$('#toast');el.textContent=msg;el.classList.toggle('bad',!!bad);el.classList.add('show');clearTimeout(this.tt);this.tt=setTimeout(()=>el.classList.remove('show'),1500);},
+  toast(msg,bad,ms){const el=$('#toast');el.textContent=msg;el.classList.toggle('bad',!!bad);el.classList.add('show');clearTimeout(this.tt);this.tt=setTimeout(()=>el.classList.remove('show'),ms||1500);},
   paid(){const el=$('#hGoldBox');el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');},
   hud(){
     if(!game)return;const me=game.L[0],op=game.L[1];
     setTxt($('#hLives'),Math.max(0,me.lives));setTxt($('#hGold'),Math.floor(me.gold));setTxt($('#hInc'),'+'+me.inc);
     $('#hIncBar').style.width=(100-game.incT/CFG.incEvery*100).toFixed(1)+'%';
     setTxt($('#oLives'),Math.max(0,op.lives));setTxt($('#oInc'),'+'+Math.round(op.inc*(1+(op.incBonus||0))));
-    if(game.opts.waves){setTxt($('#hWaveL'),'Welle '+(game.waveN+1)+' in');setTxt($('#hWaveT'),fmtT(game.waveT+Math.max(0,game.startIn)));}
+    if(game.buildT>0){setTxt($('#hWaveL'),'Bauphase');setTxt($('#hWaveT'),fmtT(game.buildT+Math.max(0,game.startIn)));}
+    else if(game.opts.waves){setTxt($('#hWaveL'),'Welle '+(game.waveN+1)+' in');setTxt($('#hWaveT'),fmtT(game.waveT+Math.max(0,game.startIn)));}
     else{setTxt($('#hWaveL'),'Spielzeit');setTxt($('#hWaveT'),fmtT(game.t));}
     for(const el of document.querySelectorAll('[data-b]')){const k=el.dataset.b;el.classList.toggle('off',me.gold<TOWERS[k].cost);el.classList.toggle('on',buildSel===k);}
-    for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',me.gold<CREEPS[el.dataset.s].cost);
+    for(const el of document.querySelectorAll('[data-s]'))el.classList.toggle('off',game.buildT>0||me.gold<CREEPS[el.dataset.s].cost);
+    $('#hMid').classList.toggle('skip',game.buildT>0&&game.mode==='ai');
     for(const el of document.querySelectorAll('[data-u]')){const c=upgCost(me,el.dataset.u);el.classList.toggle('off',!c||me.gold<c);}
     for(const el of document.querySelectorAll('[data-w]')){const c=waveCost(me);el.classList.toggle('off',!game.opts.waves||!c||me.gold<c);}
     if(selT)this.info(false);
@@ -1459,7 +1473,8 @@ function startPvp(o){
 }
 function startGame(mode,o){
   demo=null;
-  game=new Game(mode,Object.assign({diff:SET.diff,waves:SET.waves,steal:SET.steal,lives:SET.lives},o||{}));
+  game=new Game(mode,Object.assign({diff:SET.diff,waves:SET.waves,steal:SET.steal,lives:SET.lives,build:SET.mode==='build'},o||{}));
+  if(game.opts.build)setTimeout(()=>ui.toast(`Bauphase 1:30 mit ${CFG.buildGold.toLocaleString('de-DE')} Gold${mode==='ai'?'. Tipp oben auf die Zeit, um früher zu starten':''}`,false,4500),300);
   view=0;buildSel=null;selT=null;ghost=null;
   $('#menu').hidden=true;$('#end').hidden=true;$('#pause').hidden=true;
   document.body.classList.add('ingame');
@@ -1478,9 +1493,12 @@ function menuSync(){
   for(const b of document.querySelectorAll('#diffSeg button'))b.classList.toggle('on',b.dataset.v===SET.diff);
   $('#oWaves').checked=SET.waves;$('#oSteal').checked=SET.steal;$('#oStartLives').value=String(SET.lives);
   if(!AIP[SET.diff])SET.diff='mittel';
-  const r=REC[SET.diff];$('#rec').textContent=AIP[SET.diff].desc+' '+(r?`Bilanz: ${r.w} ${r.w===1?'Sieg':'Siege'}, ${r.l} ${r.l===1?'Niederlage':'Niederlagen'}.`:'Noch keine Partie gegen diese Stufe.');
+  if(SET.mode!=='build')SET.mode='classic';
+  for(const b of document.querySelectorAll('#modeSeg button'))b.classList.toggle('on',b.dataset.m===SET.mode);
+  $('#modeDesc').textContent=SET.mode==='build'?`${CFG.buildGold.toLocaleString('de-DE')} Gold, 1:30 Bauphase ohne Gegner, Verkaufen voll erstattet. Auch im PvP.`:`${CFG.startGold} Gold, die Gegner kommen sofort.`;
+  const r=REC[SET.diff+(SET.mode==='build'?':aufbau':'')];$('#rec').textContent=AIP[SET.diff].desc+' '+(r?`Bilanz: ${r.w} ${r.w===1?'Sieg':'Siege'}, ${r.l} ${r.l===1?'Niederlage':'Niederlagen'}.`:'Noch keine Partie gegen diese Stufe.');
 }
-function saveSet(){DB.set('set',SET);menuSync();}
+function saveSet(){DB.set('set',SET);menuSync();if(!game)layout();}
 function helpTables(){
   const A=Object.keys(ARMOR);
   $('#tMx').innerHTML=`<thead><tr><th>Schaden</th>${A.map(a=>`<th>${ARMOR[a]}</th>`).join('')}</tr></thead><tbody>${Object.keys(DMG).map(d=>`<tr><td><span class="dmgdot" style="background:${DMG[d].c}"></span>${DMG[d].n}</td>${A.map(a=>{const v=MULT[d][a];return `<td class="${v>1.2?'hi':v<.75?'lo':''}">${Math.round(v*100)} %</td>`;}).join('')}</tr>`).join('')}</tbody>`;
@@ -1562,6 +1580,8 @@ $('#bAgain').addEventListener('click',()=>{
   else startGame('ai');
 });
 $('#bToMenu').addEventListener('click',toMenu);
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.mode=b.dataset.m;saveSet();});
+$('#hMid').addEventListener('click',()=>{if(game&&game.mode==='ai'&&game.buildT>0&&!game.over){game.buildT=.01;}});
 $('#diffSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET.diff=b.dataset.v;saveSet();});
 $('#oWaves').addEventListener('change',e=>{SET.waves=e.target.checked;saveSet();});
 $('#oSteal').addEventListener('change',e=>{SET.steal=e.target.checked;saveSet();});

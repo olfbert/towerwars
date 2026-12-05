@@ -52,6 +52,9 @@ Browser-Spiel nach dem Prinzip der Warcraft-3-Custom-Maps „Line Tower Wars“ 
 
 ## Modi
 
+- **Spielmodus Klassisch:** Start mit 60 Gold, die Gegner kommen sofort.
+- **Spielmodus Aufbau:** Start mit 25.000 Gold und 1:30 Bauphase ohne Einheiten und Wellen. In der Bauphase gibt Verkaufen alles zurück, Senden geht erst danach. Gegen die KI lässt sich die Bauphase mit einem Tipp auf die Zeit oben abkürzen. Gilt auch im PvP (der Gastgeber wählt).
+
 - **Gegen die KI** in fünf Stufen. Die KI baut ein Schlangen-Labyrinth, wählt Türme passend zu deinen Einheiten, schickt Einheiten gegen deine Schwächen und entwickelt ihre Lieblingseinheiten.
 
   | Stufe | Besonderheit |
